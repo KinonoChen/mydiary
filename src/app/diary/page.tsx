@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import Link from 'next/link'
@@ -35,13 +35,45 @@ interface PaginationData {
   pages: number
 }
 
+const paginationButtonClass = 'inline-flex min-h-10 min-w-7 items-center justify-center rounded-md border px-1.5 text-sm sm:min-w-9 sm:px-3'
+const paginationInactiveClass = 'border-gray-300 text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700'
+
+function getPageItems(page: number, totalPages: number) {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, index) => index + 1)
+  }
+  if (page <= 4) {
+    return [1, 2, 3, 4, 5, 'end-gap', totalPages]
+  }
+  if (page >= totalPages - 3) {
+    return [1, 'start-gap', totalPages - 4, totalPages - 3, totalPages - 2, totalPages - 1, totalPages]
+  }
+  return [1, 'start-gap', page - 1, page, page + 1, 'end-gap', totalPages]
+}
+
+async function fetchDiaryPage(page: number, sortBy: string, tag: string, signal: AbortSignal): Promise<{
+  data: Diary[]
+  pagination: PaginationData
+}> {
+  const params = new URLSearchParams({ page: String(page), limit: '10', sortBy, tag })
+  const response = await fetch(`/api/diaries?${params}`, { signal })
+  if (!response.ok) {
+    throw new Error('获取日记列表失败')
+  }
+  return response.json()
+}
+
 export default function DiaryPage() {
   const { data: session } = useSession()
+  const userId = session?.user.id
   const router = useRouter()
   const searchParams = useSearchParams()
-  
-  // 从URL获取初始页码
-  const initialPage = parseInt(searchParams.get('page') || '1', 10)
+
+  const urlPage = Number(searchParams.get('page') ?? '1')
+  const page = Number.isSafeInteger(urlPage) && urlPage >= 1 ? urlPage : 1
+  const urlSort = searchParams.get('sortBy')
+  const sortBy = urlSort === 'oldest' || urlSort === 'updated' ? urlSort : 'newest'
+  const selectedTag = searchParams.get('tag') ?? ''
   
   const [diaries, setDiaries] = useState<Diary[]>([])
   // 时间主线视图独立数据与分页
@@ -49,17 +81,16 @@ export default function DiaryPage() {
   const [timelinePage, setTimelinePage] = useState(1)
   const [timelineHasMore, setTimelineHasMore] = useState(false)
   const [isTimelineLoading, setIsTimelineLoading] = useState(false)
-  const isTimelineLoadingRef = useRef(false)
+  const timelineRequest = useRef<AbortController | null>(null)
   const [pagination, setPagination] = useState<PaginationData>({
-    page: initialPage,
+    page: 1,
     limit: 10,
     total: 0,
     pages: 0
   })
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState('')
-  const [sortBy, setSortBy] = useState('newest')
-  const [selectedTag, setSelectedTag] = useState('')
+  const [listRefresh, setListRefresh] = useState(0)
   const [viewMode, setViewMode] = useState<'list' | 'timeline'>('list')
   
   // 用户标签
@@ -97,39 +128,46 @@ export default function DiaryPage() {
     fetchTags()
   }, [session])
 
-  const fetchDiaries = async (page: number) => {
-    try {
-      setIsLoading(true)
-      const response = await fetch(`/api/diaries?page=${page}&limit=10&sortBy=${sortBy}&tag=${selectedTag}`)
-      
-      if (!response.ok) {
-        throw new Error('获取日记列表失败')
-      }
+  useEffect(() => {
+    if (!userId || viewMode !== 'list') return
 
-      const data = await response.json()
-      setDiaries(data.data)
-      setPagination(data.pagination)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : '获取日记列表失败')
-    } finally {
-      setIsLoading(false)
+    const controller = new AbortController()
+    const { signal } = controller
+    setIsLoading(true)
+    setError('')
+
+    const loadDiaries = async () => {
+      try {
+        const result = await fetchDiaryPage(page, sortBy, selectedTag, signal)
+        if (signal.aborted) return
+        setDiaries(result.data)
+        setPagination(result.pagination)
+      } catch (err) {
+        if (signal.aborted) return
+        setError(err instanceof Error ? err.message : '获取日记列表失败')
+      } finally {
+        if (!signal.aborted) setIsLoading(false)
+      }
     }
-  }
 
-  // 时间主线加载（可追加）
-  const fetchTimelineDiaries = async (page: number, append: boolean = true) => {
+    loadDiaries()
+    return () => controller.abort()
+  }, [page, sortBy, selectedTag, userId, viewMode, listRefresh])
+
+  const fetchTimelineDiaries = useCallback(async (page: number) => {
+    if (timelineRequest.current) return
+
+    const controller = new AbortController()
+    const { signal } = controller
+    timelineRequest.current = controller
+    setIsTimelineLoading(true)
+    setError('')
+
     try {
-      // 防止并发重复加载
-      if (isTimelineLoadingRef.current) return
-      isTimelineLoadingRef.current = true
-      setIsTimelineLoading(true)
-      const response = await fetch(`/api/diaries?page=${page}&limit=10&sortBy=${sortBy}&tag=${selectedTag}`)
-      if (!response.ok) {
-        throw new Error('获取日记列表失败')
-      }
-      const data = await response.json()
+      const data = await fetchDiaryPage(page, sortBy, selectedTag, signal)
+      if (signal.aborted) return
       setTimelineDiaries(prev => {
-        const base = append ? prev : []
+        const base = page > 1 ? prev : []
         const merged = [...base, ...data.data]
         // 去重：按 id 保持最新顺序
         const seen = new Set<string>()
@@ -143,50 +181,32 @@ export default function DiaryPage() {
         }
         return unique
       })
-      const currentPage: number = data.pagination.page
-      const totalPages: number = data.pagination.pages
-      setTimelinePage(currentPage)
-      setTimelineHasMore(currentPage < totalPages)
+      setTimelinePage(data.pagination.page)
+      setTimelineHasMore(data.pagination.page < data.pagination.pages)
     } catch (err) {
+      if (signal.aborted) return
       setError(err instanceof Error ? err.message : '获取日记列表失败')
     } finally {
-      setIsTimelineLoading(false)
-      isTimelineLoadingRef.current = false
-    }
-  }
-
-  // 当筛选条件改变时，重置页码为1
-  useEffect(() => {
-    if (sortBy !== 'newest' || selectedTag !== '') {
-      setPagination(prev => ({ ...prev, page: 1 }))
-      // 清除URL中的页码参数
-      const params = new URLSearchParams(searchParams.toString())
-      if (params.has('page')) {
-        params.delete('page')
-        router.push(`/diary?${params.toString()}`)
+      if (timelineRequest.current === controller) {
+        timelineRequest.current = null
+        setIsTimelineLoading(false)
       }
     }
   }, [sortBy, selectedTag])
 
-  useEffect(() => {
-    if (session) {
-      // 列表视图下使用分页加载
-      if (viewMode === 'list') {
-        fetchDiaries(pagination.page)
-      }
-    }
-  }, [pagination.page, sortBy, selectedTag, session, viewMode])
-
   // 当切换到时间主线或筛选条件变化时，重置并加载第一页
   useEffect(() => {
-    if (!session) return
-    if (viewMode !== 'timeline') return
+    if (!userId || viewMode !== 'timeline') return
     // 重置
     setTimelineDiaries([])
     setTimelinePage(1)
     setTimelineHasMore(false)
-    fetchTimelineDiaries(1, false)
-  }, [viewMode, sortBy, selectedTag, session])
+    fetchTimelineDiaries(1)
+    return () => {
+      timelineRequest.current?.abort()
+      timelineRequest.current = null
+    }
+  }, [viewMode, userId, fetchTimelineDiaries])
 
   const handleEdit = (id: string) => {
     router.push(`/diary/edit/${id}`)
@@ -206,21 +226,30 @@ export default function DiaryPage() {
       }
 
       // 删除成功，刷新列表
-      fetchDiaries(pagination.page)
+      setListRefresh(previous => previous + 1)
     } catch (err) {
       setError(err instanceof Error ? err.message : '删除失败，请重试')
     }
   }
 
-  const handlePageChange = (newPage: number) => {
-    if (newPage >= 1 && newPage <= pagination.pages) {
-      setPagination(prev => ({ ...prev, page: newPage }))
-      
-      // 更新URL中的页码参数
-      const params = new URLSearchParams(searchParams.toString())
-      params.set('page', newPage.toString())
-      router.push(`/diary?${params.toString()}`)
+  const handleFilterChange = (key: 'sortBy' | 'tag', value: string) => {
+    const url = new URL(window.location.href)
+    if (value === (key === 'sortBy' ? 'newest' : '')) {
+      url.searchParams.delete(key)
+    } else {
+      url.searchParams.set(key, value)
     }
+    url.searchParams.delete('page')
+    window.history.pushState(null, '', url)
+  }
+
+  const handlePageChange = (newPage: number) => {
+    if (!Number.isInteger(newPage) || newPage < 1 || newPage > pagination.pages || newPage === page) return
+
+    const url = new URL(window.location.href)
+    url.searchParams.set('page', String(newPage))
+    window.history.pushState(null, '', url)
+    window.scrollTo({ top: 0, behavior: 'instant' })
   }
   // 格式化日期显示
   // const formatRelativeTime = (dateStr: string) => {
@@ -354,7 +383,7 @@ export default function DiaryPage() {
               </label>
               <select 
                 value={sortBy}
-                onChange={(e) => setSortBy(e.target.value)}
+                onChange={(e) => handleFilterChange('sortBy', e.target.value)}
                 className="border border-gray-300 dark:border-gray-600 rounded-md px-3 py-1 text-sm bg-warm-gray dark:bg-gray-700 text-gray-900 dark:text-white"
               >
                 <option value="newest">最新创建</option>
@@ -368,7 +397,7 @@ export default function DiaryPage() {
               </label>
               <select 
                 value={selectedTag}
-                onChange={(e) => setSelectedTag(e.target.value)}
+                onChange={(e) => handleFilterChange('tag', e.target.value)}
                 className="border border-gray-300 dark:border-gray-600 rounded-md px-3 py-1 text-sm bg-warm-gray dark:bg-gray-700 text-gray-900 dark:text-white"
               >
                 <option value="">全部标签</option>
@@ -391,6 +420,15 @@ export default function DiaryPage() {
           <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 p-4 rounded-md">
             <p className="text-red-600 dark:text-red-400">{error}</p>
           </div>
+        ) : viewMode === 'timeline' ? (
+          <TimelineContainer
+            diaries={timelineDiaries}
+            getTagDisplay={getTagDisplay}
+            showPreview={false}
+            isLoading={isTimelineLoading}
+            hasMore={timelineHasMore}
+            onLoadMore={() => fetchTimelineDiaries(timelinePage + 1)}
+          />
         ) : isLoading ? (
           <div className="flex justify-center py-10">
             <p className="text-gray-500 dark:text-gray-400">加载中...</p>
@@ -408,7 +446,7 @@ export default function DiaryPage() {
               </button>
             </div>
           </div>
-        ) : viewMode === 'list' ? (
+        ) : (
           <div className="space-y-6">
             {diaries.map((diary) => (
               <DiaryCard
@@ -422,55 +460,76 @@ export default function DiaryPage() {
               />
             ))}
 
-            {/* Pagination */}
-            {!isLoading && diaries.length > 0 && (
-              <div className="flex justify-center">
-                <div className="flex space-x-2">
-                  <button
-                    onClick={() => handlePageChange(pagination.page - 1)}
-                    disabled={pagination.page === 1}
-                    className="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    上一页
-                  </button>
-                  {Array.from({ length: pagination.pages }, (_, i) => i + 1).map((page) => (
+            {pagination.pages > 1 && (
+              <nav aria-label="日记列表分页" className="flex flex-wrap items-center justify-center gap-1 sm:gap-2">
+                <button
+                  type="button"
+                  aria-label="上一页"
+                  onClick={() => handlePageChange(pagination.page - 1)}
+                  disabled={pagination.page === 1}
+                  className={`${paginationButtonClass} ${paginationInactiveClass} disabled:cursor-not-allowed disabled:opacity-50`}
+                >
+                  <span aria-hidden="true" className="sm:hidden">‹</span>
+                  <span className="hidden sm:inline">上一页</span>
+                </button>
+                {getPageItems(pagination.page, pagination.pages).map((item) => (
+                  typeof item === 'number' ? (
                     <button
-                      key={page}
-                      onClick={() => handlePageChange(page)}
-                      className={`px-3 py-2 text-sm rounded-md ${
-                        page === pagination.page
-                          ? 'bg-blue-600 text-white'
-                          : 'border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300'
-                      }`}
+                      key={item}
+                      type="button"
+                      aria-label={`第 ${item} 页`}
+                      aria-current={item === pagination.page ? 'page' : undefined}
+                      onClick={() => handlePageChange(item)}
+                      className={`${paginationButtonClass} tabular-nums ${item === pagination.page
+                        ? 'border-blue-600 bg-blue-600 text-white'
+                        : paginationInactiveClass}`}
                     >
-                      {page}
+                      {item}
                     </button>
-                  ))}
+                  ) : (
+                    <span key={item} aria-hidden="true" className="text-sm text-gray-500 dark:text-gray-400">…</span>
+                  )
+                ))}
+                <button
+                  type="button"
+                  aria-label="下一页"
+                  onClick={() => handlePageChange(pagination.page + 1)}
+                  disabled={pagination.page === pagination.pages}
+                  className={`${paginationButtonClass} ${paginationInactiveClass} disabled:cursor-not-allowed disabled:opacity-50`}
+                >
+                  <span aria-hidden="true" className="sm:hidden">›</span>
+                  <span className="hidden sm:inline">下一页</span>
+                </button>
+                <form
+                  className="flex items-center gap-1 sm:ml-1"
+                  onSubmit={(event) => {
+                    event.preventDefault()
+                    const formData = new FormData(event.currentTarget)
+                    handlePageChange(Number(formData.get('page')))
+                  }}
+                >
+                  <input
+                    type="number"
+                    name="page"
+                    inputMode="numeric"
+                    aria-label="跳转页码"
+                    placeholder="页码"
+                    min={1}
+                    max={pagination.pages}
+                    step={1}
+                    required
+                    className="h-10 w-18 rounded-md border border-gray-300 bg-transparent px-2 text-sm tabular-nums text-gray-900 placeholder:text-gray-500 dark:border-gray-600 dark:text-white dark:placeholder:text-gray-400"
+                  />
                   <button
-                    onClick={() => handlePageChange(pagination.page + 1)}
-                    disabled={pagination.page === pagination.pages}
-                    className="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 disabled:opacity-50 disabled:cursor-not-allowed"
+                    type="submit"
+                    className={`${paginationButtonClass} ${paginationInactiveClass} whitespace-nowrap`}
                   >
-                    下一页
+                    跳转
                   </button>
-                </div>
-              </div>
+                </form>
+              </nav>
             )}
           </div>
-        ) : (
-          /* 时间主线视图 */
-          <TimelineContainer
-            diaries={timelineDiaries}
-            getTagDisplay={getTagDisplay}
-            showPreview={false}
-            isLoading={isTimelineLoading}
-            hasMore={timelineHasMore}
-            onLoadMore={() => {
-              if (!isTimelineLoading && timelineHasMore) {
-                fetchTimelineDiaries(timelinePage + 1, true)
-              }
-            }}
-          />
         )}
       </div>
     </div>
