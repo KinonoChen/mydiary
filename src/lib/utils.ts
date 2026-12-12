@@ -154,13 +154,13 @@ export function formatDateDisplay(dateStr: string, timezone?: string): string {
 /**
  * 防抖函数
  */
-export function debounce<T extends (...args: any[]) => any>(
-  func: T,
+export function debounce<T extends unknown[]>(
+  func: (...args: T) => unknown,
   wait: number
-): (...args: Parameters<T>) => void {
+): (...args: T) => void {
   let timeout: NodeJS.Timeout | null = null
 
-  return (...args: Parameters<T>) => {
+  return (...args: T) => {
     if (timeout) {
       clearTimeout(timeout)
     }
@@ -174,13 +174,13 @@ export function debounce<T extends (...args: any[]) => any>(
 /**
  * 节流函数
  */
-export function throttle<T extends (...args: any[]) => any>(
-  func: T,
+export function throttle<T extends unknown[]>(
+  func: (...args: T) => unknown,
   wait: number
-): (...args: Parameters<T>) => void {
+): (...args: T) => void {
   let lastTime = 0
 
-  return (...args: Parameters<T>) => {
+  return (...args: T) => {
     const now = Date.now()
 
     if (now - lastTime >= wait) {

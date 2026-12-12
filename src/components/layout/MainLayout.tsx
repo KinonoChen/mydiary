@@ -1,8 +1,10 @@
 'use client'
 
-import { useState } from 'react'
-import { usePathname } from 'next/navigation'
+import { useEffect, useState } from 'react'
+import { usePathname, useRouter } from 'next/navigation'
+import { useSession } from 'next-auth/react'
 import Header from './Header'
+import BrowserUnlock from './BrowserUnlock'
 import Sidebar from './Sidebar'
 
 interface MainLayoutProps {
@@ -15,6 +17,13 @@ export default function MainLayout({ children }: MainLayoutProps) {
   
   // 检查是否为认证页面
   const isAuthPage = pathname?.startsWith('/auth/')
+  const { status, data } = useSession()
+  const router = useRouter()
+  useEffect(() => {
+    if (!isAuthPage && status === 'unauthenticated') router.replace('/auth/signin')
+  }, [isAuthPage, status, router])
+  if (!isAuthPage && status !== 'authenticated') return null
+  if (!isAuthPage && data?.locked) return <BrowserUnlock />
 
   // 如果是认证页面，返回简单布局
   if (isAuthPage) {
@@ -90,4 +99,4 @@ export default function MainLayout({ children }: MainLayoutProps) {
       </button>
     </div>
   )
-} 
+}

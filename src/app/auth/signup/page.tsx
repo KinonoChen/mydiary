@@ -16,9 +16,6 @@ export default function SignUpPage() {
   const [error, setError] = useState('')
   const router = useRouter()
 
-  // 固定邀请码
-  const VALID_INVITE_CODE = 'testForXqJh'
-
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData(prev => ({
       ...prev,
@@ -30,13 +27,6 @@ export default function SignUpPage() {
     e.preventDefault()
     setIsLoading(true)
     setError('')
-
-    // 验证邀请码
-    if (formData.inviteCode !== VALID_INVITE_CODE) {
-      setError('邀请码无效，请联系管理员获取正确的邀请码')
-      setIsLoading(false)
-      return
-    }
 
     // 验证密码
     if (formData.password !== formData.confirmPassword) {
@@ -61,6 +51,7 @@ export default function SignUpPage() {
           username: formData.username,
           email: formData.email,
           password: formData.password,
+          inviteCode: formData.inviteCode,
         }),
       })
 
@@ -72,8 +63,8 @@ export default function SignUpPage() {
 
       // 注册成功，跳转到登录页
       router.push('/auth/signin?message=注册成功，请登录')
-    } catch (error: any) {
-      setError(error.message || '注册失败，请重试')
+    } catch (error) {
+      setError(error instanceof Error ? error.message : '注册失败，请重试')
     } finally {
       setIsLoading(false)
     }

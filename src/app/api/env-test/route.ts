@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 export async function GET() {
+  if (process.env.NODE_ENV !== 'development') return new Response(null, { status: 404 })
   try {
     const databaseUrl = process.env.DATABASE_URL
     const nextAuthSecret = process.env.NEXTAUTH_SECRET
@@ -14,7 +15,6 @@ export async function GET() {
         NEXTAUTH_SECRET: nextAuthSecret ? '已设置' : '未设置',
         NEXTAUTH_URL: nextAuthUrl ? '已设置' : '未设置',
         NODE_ENV: process.env.NODE_ENV,
-        DATABASE_URL_VALUE: databaseUrl, // 仅用于调试
       }
     })
   } catch (error) {

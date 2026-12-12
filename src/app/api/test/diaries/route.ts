@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma'
 
 // GET /api/test/diaries - 测试日记API功能
 export async function GET(request: NextRequest) {
+  if (process.env.NODE_ENV !== 'development') return new Response(null, { status: 404 })
   try {
     const { searchParams } = new URL(request.url)
     const testType = searchParams.get('type') || 'basic'
@@ -10,7 +11,7 @@ export async function GET(request: NextRequest) {
     const results = {
       timestamp: new Date().toISOString(),
       testType,
-      results: [] as any[]
+      results: [] as { status: string; [field: string]: unknown }[]
     }
 
     // 检查数据库连接

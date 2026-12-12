@@ -108,7 +108,7 @@ export default function TimelineNavigation({
         {/* 搜索结果提示 */}
         {searchQuery && (
           <div className="mt-3 text-sm text-gray-600 dark:text-gray-400">
-            搜索 "{searchQuery}" 的结果
+            搜索 “{searchQuery}” 的结果
           </div>
         )}
       </div>

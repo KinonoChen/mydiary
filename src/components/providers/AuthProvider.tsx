@@ -9,11 +9,11 @@ interface AuthProviderProps {
 export function AuthProvider({ children }: AuthProviderProps) {
   return (
     <SessionProvider
-      refetchOnWindowFocus={false}
-      refetchInterval={0}
+      refetchOnWindowFocus
+      refetchInterval={3600}
       refetchWhenOffline={false}
     >
       {children}
     </SessionProvider>
   )
-} 
+}

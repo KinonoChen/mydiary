@@ -61,6 +61,8 @@ NEXTAUTH_URL="http://localhost:3000"
 NEXTAUTH_SECRET="your-secret-key"
 ```
 
+首次在空白环境配置日记加密时，运行 `node scripts/init-diary-keys.mjs`，将生成的恢复私钥单独离线保管。已有日记的环境应复用原密钥。注册邀请码与验证器加密密钥分别配置在 `REGISTRATION_INVITE_CODE`、`TOTP_ENCRYPTION_KEY`。详见[标题与正文加密及离线恢复](docs/diary-recovery.md)。
+
 4. 数据库设置
 ```bash
 # 运行数据库迁移

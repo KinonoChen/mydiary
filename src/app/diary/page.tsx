@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { Suspense, useState, useEffect, useRef, useCallback } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import Link from 'next/link'
@@ -64,6 +64,10 @@ async function fetchDiaryPage(page: number, sortBy: string, tag: string, signal:
 }
 
 export default function DiaryPage() {
+  return <Suspense fallback={null}><DiaryContent /></Suspense>
+}
+
+function DiaryContent() {
   const { data: session } = useSession()
   const userId = session?.user.id
   const router = useRouter()

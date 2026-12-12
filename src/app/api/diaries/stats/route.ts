@@ -1,6 +1,6 @@
+import { decryptContent } from '@/lib/diary-crypto.mjs'
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { getUnlockedSession } from '@/lib/unlocked-session'
 import { prisma } from '@/lib/prisma'
 import {
   getTimezoneTime,
@@ -12,7 +12,7 @@ import {
 // GET /api/diaries/stats - 获取用户日记统计信息
 export async function GET(request: NextRequest) {
   try {
-    const session = await getServerSession(authOptions)
+    const session = await getUnlockedSession()
 
     if (!session?.user?.email) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -184,11 +184,12 @@ export async function GET(request: NextRequest) {
     const allContents = await prisma.diary.findMany({
       where: { userId: user.id },
       select: {
+        id: true,
         content: true
       }
     })
 
-    const totalWords = allContents.reduce((sum, diary) => sum + diary.content.length, 0)
+    const totalWords = allContents.reduce((sum, diary) => sum + decryptContent(user.id, diary.id, diary.content).length, 0)
 
     // 计算本月字数和数量（基于用户时区）
     const userToday = getTimezoneTime(userTimezone)
@@ -220,7 +221,7 @@ export async function GET(request: NextRequest) {
       return userYearMonth === currentYearMonth
     })
 
-    const currentMonthWords = filteredCurrentMonthDiaries.reduce((sum, diary) => sum + diary.content.length, 0)
+    const currentMonthWords = filteredCurrentMonthDiaries.reduce((sum, diary) => sum + decryptContent(user.id, diary.id, diary.content).length, 0)
     const currentMonthCount = filteredCurrentMonthDiaries.length
 
     const stats = {
@@ -253,4 +254,4 @@ export async function GET(request: NextRequest) {
       { status: 500 }
     )
   }
-} 
+}

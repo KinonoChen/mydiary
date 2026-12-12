@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 
 export async function GET() {
+  if (process.env.NODE_ENV !== 'development') return new Response(null, { status: 404 })
   try {
     // 测试数据库连接
     const userCount = await prisma.user.count()

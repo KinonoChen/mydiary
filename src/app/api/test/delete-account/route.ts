@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma'
 
 // 这是一个测试端点，用于验证删除账号功能的逻辑
 export async function GET() {
+  if (process.env.NODE_ENV !== 'development') return new Response(null, { status: 404 })
   try {
     // 检查数据库连接和模型
     const userCount = await prisma.user.count()

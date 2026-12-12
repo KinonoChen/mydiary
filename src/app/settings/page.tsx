@@ -2,6 +2,8 @@
 
 import { useSession } from 'next-auth/react'
 import TimezoneSettings from '@/components/settings/TimezoneSettings'
+import TwoFactorSettings from '@/components/settings/TwoFactorSettings'
+import DiaryPrivacy from '@/components/settings/DiaryPrivacy'
 import DeleteAccountSection from '@/components/settings/DeleteAccountSection'
 
 export default function SettingsPage() {
@@ -28,6 +30,9 @@ export default function SettingsPage() {
             管理您的个人偏好和应用设置
           </p>
         </div>
+
+        <TwoFactorSettings />
+        <DiaryPrivacy />
 
         {/* 时区设置 */}
         <TimezoneSettings />

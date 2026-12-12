@@ -1,0 +1,13 @@
+.git
+.next
+node_modules
+.env*
+*.pem
+.diary-recovery
+diary-backups
+**/*.db
+**/*.db-*
+.browser-check-*
+AGENTS.md
+bakmd
+*.tsbuildinfo

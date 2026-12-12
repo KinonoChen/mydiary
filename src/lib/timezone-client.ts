@@ -51,6 +51,7 @@ export function saveUserTimezone(timezone: string): void {
  * 从本地存储获取用户时区偏好
  */
 export function getUserTimezone(): string {
+  if (typeof window === 'undefined') return 'UTC'
   try {
     const saved = localStorage.getItem(TIMEZONE_STORAGE_KEY)
     if (saved) {
@@ -79,6 +80,7 @@ export function setAutoDetectTimezone(autoDetect: boolean): void {
  * 获取是否自动检测时区的设置
  */
 export function getAutoDetectTimezone(): boolean {
+  if (typeof window === 'undefined') return true
   try {
     const saved = localStorage.getItem(AUTO_DETECT_STORAGE_KEY)
     return saved !== 'false' // 默认为true

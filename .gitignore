@@ -23,6 +23,9 @@
 # misc
 .DS_Store
 *.pem
+/.diary-recovery/
+/diary-backups/
+/.browser-check-739a/
 
 # debug
 npm-debug.log*
@@ -32,7 +35,11 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env
+.env.local
+.env.*.local
 /prisma/prisma/dev_pri.db
+/prisma/prisma/dev_pri.db-*
+/prisma/prisma/private/
 # vercel
 .vercel
 

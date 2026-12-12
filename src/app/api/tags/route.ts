@@ -1,24 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { getUnlockedSession } from '@/lib/unlocked-session'
 import { prisma } from '@/lib/prisma'
 
-// 标签类型定义
-interface UserTagItem {
-  id: string
-  userId: string
-  type: 'tag' | 'mood' | 'weather'
-  value: string
-  label: string | null
-  icon: string | null
-  createdAt: Date
-  updatedAt: Date
-}
-
 // 获取用户的所有标签、心情和天气
-export async function GET(request: NextRequest) {
+export async function GET() {
   try {
-    const session = await getServerSession(authOptions)
+    const session = await getUnlockedSession()
     
     if (!session?.user?.email) {
       return NextResponse.json({ error: '未授权访问' }, { status: 401 })
@@ -34,7 +21,7 @@ export async function GET(request: NextRequest) {
     }
 
     // 获取用户的自定义标签
-    const userTags = await prisma.UserTag.findMany({
+    const userTags = await prisma.userTag.findMany({
       where: { 
         userId: user.id 
       },
@@ -44,9 +31,9 @@ export async function GET(request: NextRequest) {
     })
 
     // 将标签按类型分组
-    const tags = userTags.filter((tag: UserTagItem) => tag.type === 'tag')
-    const moods = userTags.filter((tag: UserTagItem) => tag.type === 'mood')
-    const weathers = userTags.filter((tag: UserTagItem) => tag.type === 'weather')
+    const tags = userTags.filter((tag) => tag.type === 'tag')
+    const moods = userTags.filter((tag) => tag.type === 'mood')
+    const weathers = userTags.filter((tag) => tag.type === 'weather')
 
     return NextResponse.json({
       tags: {
@@ -74,7 +61,7 @@ export async function GET(request: NextRequest) {
 // 创建新标签
 export async function POST(request: NextRequest) {
   try {
-    const session = await getServerSession(authOptions)
+    const session = await getUnlockedSession()
     
     if (!session?.user?.email) {
       return NextResponse.json({ error: '未授权访问' }, { status: 401 })
@@ -110,7 +97,7 @@ export async function POST(request: NextRequest) {
     }
 
     // 检查该标签是否已存在
-    const existingTag = await prisma.UserTag.findFirst({
+    const existingTag = await prisma.userTag.findFirst({
       where: {
         userId: user.id,
         type,
@@ -126,7 +113,7 @@ export async function POST(request: NextRequest) {
     }
 
     // 创建新标签
-    const newTag = await prisma.UserTag.create({
+    const newTag = await prisma.userTag.create({
       data: {
         userId: user.id,
         type,

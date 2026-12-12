@@ -7,13 +7,10 @@ export async function middleware(request: NextRequest) {
   const isAuthPage = request.nextUrl.pathname.startsWith('/auth')
 
   if (isAuthPage) {
-    if (token) {
-      return NextResponse.redirect(new URL('/dashboard', request.url))
-    }
     return NextResponse.next()
   }
 
-  if (!token) {
+  if (!token?.sid) {
     const redirectUrl = new URL('/auth/signin', request.url)
     redirectUrl.searchParams.set('callbackUrl', request.nextUrl.pathname)
     return NextResponse.redirect(redirectUrl)
@@ -34,4 +31,4 @@ export const config = {
      */
     '/((?!api|_next/static|_next/image|favicon.ico|public).*)',
   ],
-} 
+}

@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { getUnlockedSession } from '@/lib/unlocked-session'
 import { prisma } from '@/lib/prisma'
 import { getTimezoneTime, formatTimezoneDate } from '@/lib/timezone-server'
 
 // 调试连续天数计算的API
 export async function GET(request: NextRequest) {
+  if (process.env.NODE_ENV !== 'development') return new Response(null, { status: 404 })
   try {
-    const session = await getServerSession(authOptions)
+    const session = await getUnlockedSession()
 
     if (!session?.user?.email) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -32,7 +32,6 @@ export async function GET(request: NextRequest) {
       orderBy: { createdAt: 'desc' },
       select: {
         id: true,
-        title: true,
         createdAt: true
       }
     })
@@ -40,7 +39,6 @@ export async function GET(request: NextRequest) {
     // 转换为用户时区的日期
     const diariesWithUserDate = allDiaries.map(diary => ({
       id: diary.id,
-      title: diary.title,
       createdAt: diary.createdAt,
       userDate: formatTimezoneDate(diary.createdAt, userTimezone),
       userDateTime: new Date(diary.createdAt.toLocaleString("en-US", { timeZone: userTimezone })).toLocaleString('zh-CN')
@@ -70,13 +68,13 @@ export async function GET(request: NextRequest) {
     yesterday.setDate(yesterday.getDate() - 1)
     const yesterdayStr = yesterday.toISOString().split('T')[0]
 
-    let debugInfo = {
+    const debugInfo = {
       todayStr,
       yesterdayStr,
       latestDiaryDate: uniqueDates[0] || null,
       isLatestToday: false,
       isLatestYesterday: false,
-      calculationSteps: [] as any[]
+      calculationSteps: [] as Record<string, unknown>[]
     }
 
     if (uniqueDates.length > 0) {
@@ -97,7 +95,7 @@ export async function GET(request: NextRequest) {
       } else {
         // 从最近有日记的日期开始往前计算连续天数
         const latestDate = new Date(latestDiaryDate)
-        let currentCheckDate = new Date(latestDate)
+        const currentCheckDate = new Date(latestDate)
 
         for (const dateStr of uniqueDates) {
           const checkDateStr = currentCheckDate.toISOString().split('T')[0]
@@ -139,7 +137,6 @@ export async function GET(request: NextRequest) {
         count: diaries.length,
         diaries: diaries.map(d => ({
           id: d.id,
-          title: d.title,
           userDateTime: d.userDateTime
         }))
       })).sort((a, b) => b.date.localeCompare(a.date)),

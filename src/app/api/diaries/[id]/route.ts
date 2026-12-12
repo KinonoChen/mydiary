@@ -1,6 +1,6 @@
+import { decryptTitle, encryptTitle, decryptContent, encryptContent } from '@/lib/diary-crypto.mjs'
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { getUnlockedSession } from '@/lib/unlocked-session'
 import { prisma } from '@/lib/prisma'
 
 // GET /api/diaries/[id] - 根据ID获取单个日记
@@ -9,7 +9,7 @@ export async function GET(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await getServerSession(authOptions)
+    const session = await getUnlockedSession()
     
     if (!session?.user?.email) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -55,6 +55,8 @@ export async function GET(
     // 处理tags字段
     const processedDiary = {
       ...diary,
+      title: decryptTitle(user.id, diary.id, diary.title),
+      content: decryptContent(user.id, diary.id, diary.content),
       tags: diary.tags ? JSON.parse(diary.tags) : [],
       mood: diary.mood ? JSON.parse(diary.mood) : [],
       weather: diary.weather ? JSON.parse(diary.weather) : []
@@ -77,7 +79,7 @@ export async function PUT(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await getServerSession(authOptions)
+    const session = await getUnlockedSession()
     
     if (!session?.user?.email) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -144,12 +146,14 @@ export async function PUT(
       }
     }
 
-    // 更新日记
+    // 密钥错误或正文损坏时禁止覆盖原记录。
+    decryptTitle(user.id, diaryId, existingDiary.title)
+    decryptContent(user.id, diaryId, existingDiary.content)
     const updatedDiary = await prisma.diary.update({
       where: { id: diaryId },
       data: {
-        title: title.trim(),
-        content: content.replace(/\s+$/, ''),
+        title: encryptTitle(user.id, diaryId, title.trim()),
+        content: encryptContent(user.id, diaryId, content.trimEnd()),
         tags: JSON.stringify(processedTags),
         mood: processedMood,
         weather: processedWeather,
@@ -171,6 +175,8 @@ export async function PUT(
     // 处理返回的 tags, mood, weather 字段
     const processedUpdatedDiary = {
       ...updatedDiary,
+      title: decryptTitle(user.id, diaryId, updatedDiary.title),
+      content: decryptContent(user.id, diaryId, updatedDiary.content),
       tags: processedTags,
       mood: updatedDiary.mood ? JSON.parse(updatedDiary.mood) : [],
       weather: updatedDiary.weather ? JSON.parse(updatedDiary.weather) : []
@@ -193,7 +199,7 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await getServerSession(authOptions)
+    const session = await getUnlockedSession()
     
     if (!session?.user?.email) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -240,4 +246,4 @@ export async function DELETE(
       { status: 500 }
     )
   }
-} 
+}

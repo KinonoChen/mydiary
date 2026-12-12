@@ -14,8 +14,6 @@ interface SearchResult {
   weather: string | null
   createdAt: string
   updatedAt: string
-  highlightedTitle?: string
-  highlightedContent?: string
 }
 
 interface UserTag {
@@ -59,6 +57,13 @@ interface SearchResponse {
     sortBy: string
     sortOrder: string
   }
+}
+
+function highlight(text: string, query: string) {
+  if (!query.trim()) return text
+  const literal = query.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return text.split(new RegExp('(' + literal + ')', 'gi')).map((part, index) =>
+    index % 2 ? <mark key={index}>{part}</mark> : part)
 }
 
 export default function SearchPage() {
@@ -363,8 +368,7 @@ export default function SearchPage() {
                   <div className="flex items-start justify-between mb-3">
                     <h3
                       className="text-xl font-bold text-gray-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors line-clamp-2"
-                      dangerouslySetInnerHTML={{ __html: result.highlightedTitle || result.title }}
-                    />
+                    >{highlight(result.title, searchQuery)}</h3>
                     <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 ml-4">
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -380,8 +384,7 @@ export default function SearchPage() {
 
                   <p
                     className="text-gray-600 dark:text-gray-400 mb-4 line-clamp-3 leading-relaxed"
-                    dangerouslySetInnerHTML={{ __html: result.highlightedContent || result.content }}
-                  />
+                  >{highlight(result.content.slice(0, 200), searchQuery)}{result.content.length > 200 ? '…' : ''}</p>
 
                   <div className="flex items-center justify-between">
                     <div className="flex flex-wrap gap-2">
@@ -444,4 +447,4 @@ export default function SearchPage() {
       </div>
     </div>
   )
-} 
+}

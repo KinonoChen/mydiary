@@ -8,6 +8,7 @@ import {
 
 // 测试时区功能的API
 export async function GET(request: NextRequest) {
+  if (process.env.NODE_ENV !== 'development') return new Response(null, { status: 404 })
   try {
     const { searchParams } = new URL(request.url)
     const testTimezone = searchParams.get('timezone') || 'Asia/Shanghai'

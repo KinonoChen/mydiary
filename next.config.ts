@@ -1,10 +1,13 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ['@prisma/client', 'bcryptjs'],
-  env: {
-    DATABASE_URL: process.env.DATABASE_URL,
+  async headers() {
+    return [{
+      source: '/api/diaries/:path*',
+      headers: [{ key: 'Cache-Control', value: 'private, no-store' }],
+    }]
   },
+  serverExternalPackages: ['@prisma/client', 'bcryptjs'],
 };
 
 export default nextConfig;

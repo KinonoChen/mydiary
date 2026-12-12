@@ -1,6 +1,9 @@
+import { randomUUID } from 'node:crypto'
+import { decryptTitle, encryptTitle, decryptContent, encryptContent } from '@/lib/diary-crypto.mjs'
+import { diaryPage } from '@/lib/diary-query'
+import type { Prisma } from '@prisma/client'
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { getUnlockedSession } from '@/lib/unlocked-session'
 import { prisma } from '@/lib/prisma'
 
 // 定义从数据库获取的日记条目类型
@@ -18,7 +21,7 @@ interface DiaryFromDB {
 // GET /api/diaries - 获取用户的所有日记
 export async function GET(request: NextRequest) {
   try {
-    const session = await getServerSession(authOptions)
+    const session = await getUnlockedSession()
     
     if (!session?.user?.email) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -43,15 +46,8 @@ export async function GET(request: NextRequest) {
     }
 
     // 构建查询条件
-    const where: any = {
+    const where: Prisma.DiaryWhereInput = {
       userId: user.id
-    }
-
-    if (search) {
-      where.OR = [
-        { title: { contains: search, mode: 'insensitive' } },
-        { content: { contains: search, mode: 'insensitive' } }
-      ]
     }
 
     if (tag) {
@@ -67,7 +63,7 @@ export async function GET(request: NextRequest) {
     }
 
     // 处理排序逻辑
-    let orderBy: any = { createdAt: 'desc' } // 默认排序
+    let orderBy: Prisma.DiaryOrderByWithRelationInput = { createdAt: 'desc' } // 默认排序
 
     switch (sortBy) {
       case 'newest':
@@ -83,26 +79,7 @@ export async function GET(request: NextRequest) {
         orderBy = { createdAt: 'desc' }
     }
 
-    // 获取总数
-    const total = await prisma.diary.count({ where })
-
-    // 获取分页数据
-    const diaries = await prisma.diary.findMany({
-      where,
-      orderBy,
-      skip: (page - 1) * limit,
-      take: limit,
-      select: {
-        id: true,
-        title: true,
-        content: true,
-        tags: true,
-        mood: true,
-        weather: true,
-        createdAt: true,
-        updatedAt: true
-      }
-    })
+    const { total, diaries } = await diaryPage(user.id, where, orderBy, search, page, limit)
 
     // 处理tags字段（从JSON字符串转换为数组）
     const processedDiaries = diaries.map((diary: DiaryFromDB) => ({
@@ -134,7 +111,7 @@ export async function GET(request: NextRequest) {
 // POST /api/diaries - 创建新日记
 export async function POST(request: NextRequest) {
   try {
-    const session = await getServerSession(authOptions)
+    const session = await getUnlockedSession()
     
     if (!session?.user?.email) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -185,10 +162,12 @@ export async function POST(request: NextRequest) {
     }
 
     // 创建日记
+    const id = randomUUID()
     const diary = await prisma.diary.create({
       data: {
-        title: title.trim(),
-        content: content.replace(/\s+$/, ''),
+        title: encryptTitle(user.id, id, title.trim()),
+        id,
+        content: encryptContent(user.id, id, content.trimEnd()),
         tags: JSON.stringify(processedTags),
         mood: processedMood,
         weather: processedWeather,
@@ -210,6 +189,8 @@ export async function POST(request: NextRequest) {
     // 处理返回的 tags, mood, weather 字段
     const processedDiary = {
       ...diary,
+      title: decryptTitle(user.id, diary.id, diary.title),
+      content: decryptContent(user.id, diary.id, diary.content),
       tags: processedTags,
       mood: diary.mood ? JSON.parse(diary.mood) : [],
       weather: diary.weather ? JSON.parse(diary.weather) : []
@@ -224,4 +205,4 @@ export async function POST(request: NextRequest) {
       { status: 500 }
     )
   }
-} 
+}

@@ -1,21 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { getUnlockedSession } from '@/lib/unlocked-session'
 import { prisma } from '@/lib/prisma'
 
 // 删除标签
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await getServerSession(authOptions)
+    const session = await getUnlockedSession()
     
     if (!session?.user?.email) {
       return NextResponse.json({ error: '未授权访问' }, { status: 401 })
     }
 
-    const id = params.id
+    const { id } = await params
 
     // 查找用户
     const user = await prisma.user.findUnique({
@@ -27,7 +26,7 @@ export async function DELETE(
     }
 
     // 确认标签存在且属于当前用户
-    const tag = await prisma.UserTag.findUnique({
+    const tag = await prisma.userTag.findUnique({
       where: { id }
     })
 
@@ -40,7 +39,7 @@ export async function DELETE(
     }
 
     // 删除标签
-    await prisma.UserTag.delete({
+    await prisma.userTag.delete({
       where: { id }
     })
 

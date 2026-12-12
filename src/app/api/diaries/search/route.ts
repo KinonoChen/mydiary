@@ -1,12 +1,13 @@
+import { diaryPage } from '@/lib/diary-query'
+import type { Prisma } from '@prisma/client'
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { getUnlockedSession } from '@/lib/unlocked-session'
 import { prisma } from '@/lib/prisma'
 
 // POST /api/diaries/search - 高级搜索日记
 export async function POST(request: NextRequest) {
   try {
-    const session = await getServerSession(authOptions)
+    const session = await getUnlockedSession()
     
     if (!session?.user?.email) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -36,33 +37,12 @@ export async function POST(request: NextRequest) {
     }
 
     // 构建查询条件
-    const where: any = {
+    const where: Prisma.DiaryWhereInput = {
       userId: user.id
     }
 
-    // 全文搜索
-    if (query.trim()) {
-      where.OR = [
-        { title: { contains: query.trim() } },
-        { content: { contains: query.trim() } }
-      ]
-    }
-
-    // 标签过滤
     if (tags.length > 0) {
-      const tagConditions = tags.map((tag: string) => ({
-        tags: { contains: tag }
-      }))
-      
-      if (where.OR) {
-        where.AND = [
-          { OR: where.OR },
-          { OR: tagConditions }
-        ]
-        delete where.OR
-      } else {
-        where.OR = tagConditions
-      }
+      where.OR = tags.map((tag: string) => ({ tags: { contains: tag } }))
     }
 
     // 心情过滤
@@ -97,44 +77,12 @@ export async function POST(request: NextRequest) {
     const finalSortBy = validSortFields.includes(sortBy) ? sortBy : 'createdAt'
     const finalSortOrder = validSortOrders.includes(sortOrder) ? sortOrder : 'desc'
 
-    // 获取总数
-    const total = await prisma.diary.count({ where })
-
-    // 获取分页数据
-    const diaries = await prisma.diary.findMany({
-      where,
-      orderBy: { [finalSortBy]: finalSortOrder },
-      skip: (page - 1) * limit,
-      take: limit,
-      select: {
-        id: true,
-        title: true,
-        content: true,
-        tags: true,
-        mood: true,
-        weather: true,
-        createdAt: true,
-        updatedAt: true
-      }
-    })
+    const { total, diaries } = await diaryPage(user.id, where, { [finalSortBy]: finalSortOrder }, query, page, limit)
 
     // 处理tags字段
     const processedDiaries = diaries.map(diary => ({
       ...diary,
       tags: diary.tags ? JSON.parse(diary.tags) : [],
-      // 添加搜索高亮（简化版）
-      highlightedTitle: query.trim() 
-        ? diary.title.replace(
-            new RegExp(query.trim(), 'gi'),
-            (match) => `<mark>${match}</mark>`
-          )
-        : diary.title,
-      highlightedContent: query.trim()
-        ? diary.content.slice(0, 200).replace(
-            new RegExp(query.trim(), 'gi'),
-            (match) => `<mark>${match}</mark>`
-          ) + (diary.content.length > 200 ? '...' : '')
-        : diary.content.slice(0, 200) + (diary.content.length > 200 ? '...' : '')
     }))
 
     return NextResponse.json({
@@ -169,7 +117,7 @@ export async function POST(request: NextRequest) {
 // GET /api/diaries/search - 快速搜索（查询参数方式）
 export async function GET(request: NextRequest) {
   try {
-    const session = await getServerSession(authOptions)
+    const session = await getUnlockedSession()
     
     if (!session?.user?.email) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -192,24 +140,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 })
     }
 
-    // 快速搜索
-    const diaries = await prisma.diary.findMany({
-      where: {
-        userId: user.id,
-        OR: [
-          { title: { contains: query.trim() } },
-          { content: { contains: query.trim() } }
-        ]
-      },
-      orderBy: { createdAt: 'desc' },
-      take: limit,
-      select: {
-        id: true,
-        title: true,
-        content: true,
-        createdAt: true
-      }
-    })
+    const { diaries } = await diaryPage(user.id, {}, { createdAt: 'desc' }, query, 1, limit)
 
     // 处理搜索结果，添加预览
     const processedDiaries = diaries.map(diary => ({
@@ -228,4 +159,4 @@ export async function GET(request: NextRequest) {
       { status: 500 }
     )
   }
-} 
+}

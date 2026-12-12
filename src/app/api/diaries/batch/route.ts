@@ -1,12 +1,12 @@
+import { decryptTitle, decryptContent } from '@/lib/diary-crypto.mjs'
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { getUnlockedSession } from '@/lib/unlocked-session'
 import { prisma } from '@/lib/prisma'
 
 // POST /api/diaries/batch - 批量操作日记
 export async function POST(request: NextRequest) {
   try {
-    const session = await getServerSession(authOptions)
+    const session = await getUnlockedSession()
     
     if (!session?.user?.email) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -85,6 +85,8 @@ export async function POST(request: NextRequest) {
         // 处理导出数据
         const processedExportData = exportDiaries.map(diary => ({
           ...diary,
+          title: decryptTitle(user.id, diary.id, diary.title),
+          content: decryptContent(user.id, diary.id, diary.content),
           tags: diary.tags ? JSON.parse(diary.tags) : [],
           createdAt: diary.createdAt.toISOString(),
           updatedAt: diary.updatedAt.toISOString()
@@ -119,7 +121,7 @@ export async function POST(request: NextRequest) {
 // GET /api/diaries/batch/export-all - 导出所有日记
 export async function GET(request: NextRequest) {
   try {
-    const session = await getServerSession(authOptions)
+    const session = await getUnlockedSession()
     
     if (!session?.user?.email) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -156,6 +158,8 @@ export async function GET(request: NextRequest) {
     // 处理导出数据
     const processedDiaries = allDiaries.map(diary => ({
       ...diary,
+      title: decryptTitle(user.id, diary.id, diary.title),
+      content: decryptContent(user.id, diary.id, diary.content),
       tags: diary.tags ? JSON.parse(diary.tags) : [],
       createdAt: diary.createdAt.toISOString(),
       updatedAt: diary.updatedAt.toISOString()
@@ -204,4 +208,4 @@ export async function GET(request: NextRequest) {
       { status: 500 }
     )
   }
-} 
+}

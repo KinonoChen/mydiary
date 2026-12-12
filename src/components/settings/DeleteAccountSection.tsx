@@ -48,8 +48,8 @@ export default function DeleteAccountSection({ userEmail }: DeleteAccountSection
       alert('账号已成功注销，所有数据已清除')
       router.push('/')
 
-    } catch (error: any) {
-      setError(error.message || '删除账号失败，请重试')
+    } catch (error) {
+      setError(error instanceof Error ? error.message : '删除账号失败，请重试')
     } finally {
       setIsDeleting(false)
     }
@@ -109,7 +109,7 @@ export default function DeleteAccountSection({ userEmail }: DeleteAccountSection
               
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  请输入 "删除我的账号" 来确认：
+                  请输入 “删除我的账号” 来确认：
                 </label>
                 <input
                   type="text"

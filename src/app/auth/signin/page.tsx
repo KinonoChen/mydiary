@@ -1,13 +1,20 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { signIn, getSession } from 'next-auth/react'
+import { Suspense, useState, useEffect } from 'react'
+import { signIn } from 'next-auth/react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 
 export default function SignInPage() {
+  return <Suspense fallback={null}><SignInContent /></Suspense>
+}
+
+function SignInContent() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [challenge, setChallenge] = useState(false)
+  const [code, setCode] = useState('')
+  const [recovery, setRecovery] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
   const [successMessage, setSuccessMessage] = useState('')
@@ -32,14 +39,20 @@ export default function SignInPage() {
       const result = await signIn('credentials', {
         email,
         password,
+        code: challenge ? code : '',
         redirect: false,
       })
 
-      if (result?.error) {
-        setError(result.error)
+      if (result?.error === 'MFA_REQUIRED') {
+        setChallenge(true)
+      } else if (challenge && (!result?.ok || result.error)) {
+        setCode('')
+        setError('验证码无效或已使用，请换一组再试。尝试过多时请等待 5 分钟。')
+      } else if (!result?.ok || result.error) {
+        setError('登录失败，请核对邮箱和密码。尝试过多时请稍后再试。')
       } else {
         // 登录成功，重定向到仪表板
-        router.push('/dashboard')
+        router.replace(recovery ? '/settings' : '/dashboard')
       }
     } catch (error) {
       setError('登录失败，请重试')
@@ -58,15 +71,35 @@ export default function SignInPage() {
             </div>
           </div>
           <h2 className="mt-6 text-center text-3xl font-bold text-gray-900 dark:text-white">
-            登录到 MyDiary
+            {challenge ? '双重验证' : '登录到 MyDiary'}
           </h2>
           <p className="mt-2 text-center text-sm text-gray-600 dark:text-gray-400">
-            记录生活的美好时光
+            {challenge ? email : '记录生活的美好时光'}
           </p>
         </div>
         
         <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
-          <div className="space-y-4">
+          {challenge ? (
+            <div className="space-y-4">
+              <label htmlFor="code" className="block text-sm dark:text-gray-200">
+                {recovery ? '输入一个未使用的恢复码' : '输入 Google Authenticator 中的 6 位动态码'}
+              </label>
+              <input id="code" autoFocus required autoComplete="one-time-code"
+                inputMode={recovery ? 'text' : 'numeric'} maxLength={recovery ? 30 : 6}
+                pattern={recovery ? undefined : '[0-9]{6}'}
+                value={code} onChange={e => setCode(e.target.value)}
+                className="w-full rounded-lg border p-3 text-center font-mono tracking-wider dark:text-white"
+                placeholder={recovery ? 'XXXX-XXXX-XXXX-XXXX-XXXX' : '000000'} />
+              <div className="flex justify-between text-sm text-blue-600 dark:text-blue-400">
+                <button type="button" disabled={isLoading} onClick={() => {
+                  setRecovery(!recovery); setCode(''); setError('')
+                }}>{recovery ? '使用动态码' : '使用恢复码'}</button>
+                <button type="button" disabled={isLoading} onClick={() => {
+                  setChallenge(false); setRecovery(false); setPassword(''); setCode(''); setError('')
+                }}>返回登录</button>
+              </div>
+            </div>
+          ) : <div className="space-y-4">
             <div>
               <label htmlFor="email" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 邮箱地址
@@ -100,7 +133,7 @@ export default function SignInPage() {
                 placeholder="输入你的密码"
               />
             </div>
-          </div>
+          </div>}
 
           {successMessage && (
             <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-md p-3">
@@ -124,7 +157,7 @@ export default function SignInPage() {
               disabled={isLoading}
               className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {isLoading ? '登录中...' : '登录'}
+              {isLoading ? '登录中...' : challenge ? '验证并登录' : '登录'}
             </button>
           </div>
 
@@ -143,4 +176,4 @@ export default function SignInPage() {
       </div>
     </div>
   )
-} 
+}
