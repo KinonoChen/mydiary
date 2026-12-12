@@ -1,133 +1,104 @@
 'use client'
+
 import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
-import { useState, useEffect } from 'react'
+import { PenIcon, SearchIcon, ShieldCheckIcon, TagIcon } from '@/components/ui/Icons'
 
 export default function HomePage() {
   const router = useRouter()
-  const { data: session, status } = useSession()
-  const [isVisible, setIsVisible] = useState(false)
+  const { status } = useSession()
 
-  useEffect(() => {
-    setIsVisible(true)
-  }, [])
+  const features = [
+    {
+      icon: PenIcon,
+      title: '沉浸纸面书写',
+      description: '去繁就简的宣纸阅读与写作体验，支持日期回补、心情与天气记录。',
+    },
+    {
+      icon: SearchIcon,
+      title: '快速时光检索',
+      description: '支持关键词高亮、标签与时间范围组合筛选，随时翻阅过往片段。',
+    },
+    {
+      icon: TagIcon,
+      title: '自由标签分类',
+      description: '自定义标签、心情与天气图标，用清晰脉络收纳日常生活的每个主题。',
+    },
+  ]
 
   return (
-    <div className="min-h-screen">
-      {/* Hero Section */}
-      <div className="relative overflow-hidden bg-warm-gray dark:from-gray-900 dark:via-gray-800 dark:to-blue-900/20">
-        {/* Background Pattern */}
-        <div className="absolute inset-0 opacity-5">
-          <div className="absolute inset-0" style={{
-            backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23000000' fill-opacity='0.1'%3E%3Ccircle cx='30' cy='30' r='2'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
-          }} />
+    <div className="py-10 sm:py-16 space-y-16">
+      <section className="text-center max-w-2xl mx-auto space-y-6">
+        <div className="w-16 h-16 rounded-2xl bg-[var(--paper-accent)] text-[var(--paper-accent-fg)] flex items-center justify-center mx-auto text-3xl font-bold paper-heading shadow-sm">
+          墨
         </div>
 
-        <div className="relative max-w-7xl mx-auto px-4 py-20 lg:py-32">
-          <div className={`text-center transition-all duration-1000 ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
-            {/* Logo */}
-            <div className="mb-8 animate-scale-in">
-              <div className="w-32 h-32 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-3xl flex items-center justify-center mx-auto mb-8 shadow-2xl hover-lift">
-                <span className="text-6xl">📔</span>
-              </div>
-            </div>
-
-            {/* Title */}
-            <h1 className="text-5xl lg:text-7xl font-bold text-gray-900 dark:text-white mb-6 animate-slide-in-up">
-              <span className="bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
-                MyDiary
-              </span>
-            </h1>
-
-            {/* Subtitle */}
-            <p className="text-xl lg:text-2xl text-gray-600 dark:text-gray-300 mb-12 max-w-3xl mx-auto leading-relaxed animate-slide-in-up" style={{ animationDelay: '0.2s' }}>
-              用心记录生活的每一天，让美好时光永远留存
-            </p>
-
-            {/* CTA Buttons */}
-            <div className="flex flex-col sm:flex-row gap-4 justify-center animate-slide-in-up" style={{ animationDelay: '0.4s' }}>
-              {status === 'authenticated' ? (
-                <>
-                  <button
-                    onClick={() => router.push('/dashboard')}
-                    className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white px-8 py-4 rounded-xl font-semibold transition-all-smooth hover-lift shadow-lg">
-                    进入仪表板
-                  </button>
-                  <button
-                    onClick={() => router.push('/diary/new')}
-                    className="border-2 border-blue-600 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 px-8 py-4 rounded-xl font-semibold transition-all-smooth">
-                    写新日记
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button
-                    onClick={() => router.push('/auth/signin')}
-                    className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white px-8 py-4 rounded-xl font-semibold transition-all-smooth hover-lift shadow-lg">
-                    开始使用
-                  </button>
-                  <button
-                    onClick={() => router.push('/auth/signup')}
-                    className="border-2 border-blue-600 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 px-8 py-4 rounded-xl font-semibold transition-all-smooth">
-                    注册账号
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium paper-badge-ok">
+          <ShieldCheckIcon className="w-3.5 h-3.5" />
+          <span>私人加密手账 · 双因素保护</span>
         </div>
-      </div>
 
-      {/* Features Section */}
-      <div className="py-20 bg-warm-gray dark:bg-gray-800">
-        <div className="max-w-7xl mx-auto px-4">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl lg:text-4xl font-bold text-gray-900 dark:text-white mb-4">
-              为什么选择 MyDiary？
-            </h2>
-            <p className="text-xl text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-              我们专注于提供最佳的日记记录体验，让每一个想法都值得被珍藏
-            </p>
-          </div>
+        <h1 className="text-4xl sm:text-5xl font-bold paper-heading tracking-tight text-[var(--paper-text)]">
+          MyDiary
+        </h1>
 
-          <div className="grid md:grid-cols-3 gap-8">
-            {[
-              {
-                icon: '✍️',
-                title: '自由书写',
-                description: '富文本编辑器，支持多种格式，让你的想法尽情表达',
-                color: 'blue'
-              },
-              {
-                icon: '🔍',
-                title: '智能搜索',
-                description: '快速找到任何时间的日记，搜索功能让回忆触手可及',
-                color: 'green'
-              },
-              {
-                icon: '🏷️',
-                title: '标签分类',
-                description: '用标签整理你的日记，让生活的每个主题都有迹可循',
-                color: 'purple'
-              }
-            ].map((feature, index) => (
-              <div
-                key={feature.title}
-                className="bg-warm-gray dark:bg-gray-900 rounded-2xl p-8 shadow-lg border border-gray-200 dark:border-gray-700 hover-lift transition-all-smooth animate-slide-in-up"
-                style={{ animationDelay: `${index * 0.2}s` }}
+        <p className="text-base sm:text-lg text-[var(--paper-text-secondary)] leading-relaxed">
+          用心记录生活的每一天，让美好时光以纸墨的方式安静留存
+        </p>
+
+        <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
+          {status === 'authenticated' ? (
+            <>
+              <button
+                onClick={() => router.push('/dashboard')}
+                className="paper-btn-primary px-7 py-3 text-sm cursor-pointer"
               >
-                <div className="text-5xl mb-6">{feature.icon}</div>
-                <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-4">
-                  {feature.title}
-                </h3>
-                <p className="text-gray-600 dark:text-gray-300 leading-relaxed">
-                  {feature.description}
-                </p>
-              </div>
-            ))}
-          </div>
+                进入仪表板
+              </button>
+              <button
+                onClick={() => router.push('/diary/new')}
+                className="paper-btn-secondary px-7 py-3 text-sm cursor-pointer"
+              >
+                写新日记
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                onClick={() => router.push('/auth/signin')}
+                className="paper-btn-primary px-7 py-3 text-sm cursor-pointer"
+              >
+                开始使用
+              </button>
+              <button
+                onClick={() => router.push('/auth/signup')}
+                className="paper-btn-secondary px-7 py-3 text-sm cursor-pointer"
+              >
+                注册账号
+              </button>
+            </>
+          )}
         </div>
-      </div>
+      </section>
+
+      <section className="grid md:grid-cols-3 gap-5">
+        {features.map((feature) => {
+          const Icon = feature.icon
+          return (
+            <div key={feature.title} className="paper-card p-6 space-y-3 hover-lift">
+              <div className="w-10 h-10 rounded-lg bg-[var(--paper-accent-soft)] text-[var(--paper-accent)] flex items-center justify-center">
+                <Icon className="w-5 h-5" />
+              </div>
+              <h2 className="text-lg font-bold paper-heading text-[var(--paper-text)]">
+                {feature.title}
+              </h2>
+              <p className="text-sm text-[var(--paper-text-secondary)] leading-relaxed">
+                {feature.description}
+              </p>
+            </div>
+          )
+        })}
+      </section>
     </div>
   )
 }

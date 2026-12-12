@@ -2,52 +2,29 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useSession } from 'next-auth/react'
+import { confirmDiaryLeave } from '@/lib/use-unsaved-diary'
+import { signOut, useSession } from 'next-auth/react'
+import {
+  BookIcon,
+  CloseIcon,
+  HomeIcon,
+  LogoutIcon,
+  PenIcon,
+  SearchIcon,
+  SettingsIcon,
+  ShieldCheckIcon,
+  TagIcon,
+  TimelineIcon,
+} from '@/components/ui/Icons'
+import ThemeToggle from '@/components/ui/ThemeToggle'
 
 const navigation = [
-  {
-    name: '仪表板',
-    href: '/dashboard',
-    icon: '📊',
-    description: '查看数据概览'
-  },
-  {
-    name: '所有日记',
-    href: '/diary',
-    icon: '📖',
-    description: '浏览所有日记'
-  },
-  {
-    name: '时间主线',
-    href: '/timeline',
-    icon: '📅',
-    description: '时间轴视图'
-  },
-  {
-    name: '写日记',
-    href: '/diary/new',
-    icon: '✍️',
-    description: '记录新的想法',
-    highlight: true
-  },
-  {
-    name: '搜索',
-    href: '/search',
-    icon: '🔍',
-    description: '查找日记内容'
-  },
-  {
-    name: '标签',
-    href: '/tags',
-    icon: '🏷️',
-    description: '管理标签系统'
-  },
-  {
-    name: '设置',
-    href: '/settings',
-    icon: '⚙️',
-    description: '个人偏好设置'
-  },
+  { name: '仪表板', href: '/dashboard', icon: HomeIcon, description: '数据概览' },
+  { name: '所有日记', href: '/diary', icon: BookIcon, description: '浏览与筛选' },
+  { name: '时间主线', href: '/timeline', icon: TimelineIcon, description: '按月回溯' },
+  { name: '搜索', href: '/search', icon: SearchIcon, description: '全文与标签' },
+  { name: '标签', href: '/tags', icon: TagIcon, description: '心情·天气·标签' },
+  { name: '设置', href: '/settings', icon: SettingsIcon, description: '安全与偏好' },
 ]
 
 interface SidebarProps {
@@ -59,111 +36,152 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const pathname = usePathname()
   const { data: session } = useSession()
 
+  const isRouteActive = (href: string) => {
+    if (href === '/diary') {
+      return pathname === '/diary' || (pathname?.startsWith('/diary/') && pathname !== '/diary/new')
+    }
+    return pathname === href || pathname?.startsWith(`${href}/`)
+  }
+
   return (
     <>
-      {/* Mobile overlay */}
+      {/* 移动端遮罩 */}
       {isOpen && (
-        <div 
-          className="fixed inset-0 bg-black bg-opacity-50 lg:hidden z-20"
+        <div
+          className="fixed inset-0 bg-black/40 backdrop-blur-[2px] lg:hidden z-40 animate-fade-in"
           onClick={onClose}
         />
       )}
 
-      {/* Sidebar */}
-      <div className={`
-        fixed left-0 top-0 h-full w-64 bg-warm-gray-95 dark:bg-gray-900/95 backdrop-blur-sm border-r-2 border-gray-800/20 dark:border-gray-300/20 transform transition-all duration-300 ease-in-out z-30 shadow-xl
-        lg:translate-x-0 lg:static lg:z-0 lg:shadow-none
-        ${isOpen ? 'translate-x-0' : '-translate-x-full'}
-      `} style={{filter: 'drop-shadow(1px 0px 0px rgba(0,0,0,0.1))'}}>
-        <div className="flex flex-col h-full">
-          {/* Logo */}
-          <div className="flex items-center px-6 py-5 border-b-2 border-gray-800/20 dark:border-gray-300/20 bg-gradient-to-r from-blue-50/50 to-indigo-50/50 dark:from-blue-900/20 dark:to-indigo-900/20" style={{filter: 'drop-shadow(0px 1px 0px rgba(0,0,0,0.05))'}}>
-            <Link href="/" className="flex items-center space-x-3 group">
-              <div className="w-10 h-10 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg group-hover:shadow-xl transition-all-smooth group-hover:scale-105">
-                <span className="text-white font-bold text-xl">📔</span>
+      {/* 桌面端固定左栏 / 移动端抽屉 */}
+      <aside
+        aria-label="主导航"
+        className={`fixed inset-y-0 left-0 w-60 bg-[var(--paper-sidebar)] border-r border-[var(--paper-border)] flex flex-col justify-between z-50 lg:z-20 transform transition-transform duration-200 ease-out lg:translate-x-0 ${
+          isOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
+        }`}
+      >
+        <div className="flex flex-col min-h-0 flex-1">
+          {/* 顶部刊头 */}
+          <div className="flex items-center justify-between px-4 pt-5 pb-4">
+            <Link
+              href="/dashboard"
+              onClick={onClose}
+              className="flex items-center gap-2.5 group min-w-0"
+            >
+              <div className="w-9 h-9 rounded-lg bg-[var(--paper-accent)] text-[var(--paper-accent-fg)] flex items-center justify-center font-bold text-base paper-heading shadow-sm shrink-0">
+                墨
               </div>
-              <div className="flex flex-col">
-                <span className="text-xl font-bold text-gray-900 dark:text-white">
+              <div className="min-w-0">
+                <div className="text-base font-bold text-[var(--paper-text)] paper-heading leading-tight tracking-tight">
                   MyDiary
-                </span>
-                <span className="text-xs text-gray-500 dark:text-gray-400">
-                  记录美好时光
-                </span>
+                </div>
+                <div className="flex items-center gap-1 text-xs text-[var(--paper-ok)] leading-tight mt-0.5">
+                  <ShieldCheckIcon className="w-3.5 h-3.5 shrink-0" />
+                  <span>加密手账</span>
+                </div>
               </div>
+            </Link>
+
+            <div className="flex items-center gap-1.5">
+              <ThemeToggle className="w-8 h-8 !p-1.5" />
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="关闭菜单"
+                className="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded-lg border border-[var(--paper-border)] bg-[var(--paper-surface)] text-[var(--paper-text-secondary)] hover:text-[var(--paper-text)] cursor-pointer"
+              >
+                <CloseIcon className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          {/* 写日记主入口 */}
+          <div className="px-4 pb-4">
+            <Link
+              href="/diary/new"
+              onClick={onClose}
+              className="paper-btn-primary w-full py-2.5 px-3.5 text-sm flex items-center justify-center gap-2 shadow-sm"
+            >
+              <PenIcon className="w-4 h-4" />
+              <span>写新日记</span>
             </Link>
           </div>
 
-          {/* Navigation */}
-          <nav className="flex-1 px-4 py-6 space-y-1 custom-scrollbar overflow-y-auto">
-            {navigation.map((item, index) => {
-              const isActive = pathname === item.href
+          {/* 主导航菜单 */}
+          <nav className="flex-1 px-3 pb-4 space-y-1 overflow-y-auto custom-scrollbar">
+            {navigation.map((item) => {
+              const Icon = item.icon
+              const active = isRouteActive(item.href)
               return (
                 <Link
-                  key={item.name}
+                  key={item.href}
                   href={item.href}
-                  className={`
-                    group flex items-center px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer relative overflow-hidden animate-slide-in-up
-                    ${isActive
-                      ? 'bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/30 dark:to-indigo-900/30 text-blue-700 dark:text-blue-300 shadow-sm border-2 border-gray-800/25 dark:border-gray-300/25'
-                      : item.highlight
-                        ? 'text-gray-700 dark:text-gray-200 hover:bg-gradient-to-r hover:from-blue-50 hover:to-indigo-50 dark:hover:from-blue-900/20 dark:hover:to-indigo-900/20 hover:text-blue-700 dark:hover:text-blue-300 border border-transparent hover:border-gray-800/20 dark:hover:border-gray-300/20'
-                        : 'text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-white border border-transparent hover:border-gray-800/15 dark:hover:border-gray-300/15'
-                    }
-                  `}
-                  style={{ animationDelay: `${index * 0.1}s` }}
-                  onClick={() => onClose()}
+                  onClick={onClose}
+                  className={`group flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all ${
+                    active
+                      ? 'bg-[var(--paper-surface)] text-[var(--paper-text)] font-medium border border-[var(--paper-border)] shadow-[var(--paper-shadow-sm)]'
+                      : 'text-[var(--paper-text-secondary)] border border-transparent hover:bg-[var(--paper-surface-hover)] hover:text-[var(--paper-text)]'
+                  }`}
                 >
-                  <span className={`mr-3 text-lg transition-transform-smooth ${isActive ? 'scale-110' : 'group-hover:scale-105'}`}>
-                    {item.icon}
-                  </span>
-                  <div className="flex flex-col flex-1">
-                    <span className="font-medium">{item.name}</span>
-                    <span className="text-xs opacity-70 mt-0.5">{item.description}</span>
+                  <Icon
+                    className={`w-4 h-4 shrink-0 transition-colors ${
+                      active
+                        ? 'text-[var(--paper-accent)]'
+                        : 'text-[var(--paper-text-muted)] group-hover:text-[var(--paper-text-secondary)]'
+                    }`}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="leading-snug truncate">{item.name}</div>
+                    <div className="text-xs text-[var(--paper-text-muted)] leading-tight truncate mt-0.5">
+                      {item.description}
+                    </div>
                   </div>
-                  {item.highlight && !isActive && (
-                    <div className="w-2 h-2 bg-blue-500 rounded-full animate-pulse-slow"></div>
-                  )}
-                  {isActive && (
-                    <div className="w-1 h-6 bg-blue-500 rounded-full"></div>
+                  {active && (
+                    <span className="w-1 h-4 rounded-full bg-[var(--paper-accent)] shrink-0" />
                   )}
                 </Link>
               )
             })}
           </nav>
-
-          {/* User Profile */}
-          {session?.user && (
-            <div className="border-t-2 border-gray-800/20 dark:border-gray-300/20 p-4 bg-gradient-to-r from-gray-50/50 to-blue-50/50 dark:from-gray-800 dark:to-blue-900/20" style={{filter: 'drop-shadow(0px -1px 0px rgba(0,0,0,0.05))'}}>
-              <div className="flex items-center space-x-3 group cursor-pointer hover:bg-white/50 dark:hover:bg-gray-800/50 rounded-xl p-3 transition-all duration-200 border border-transparent hover:border-gray-800/15 dark:hover:border-gray-300/15">
-                <div className="w-10 h-10 bg-gradient-to-r from-blue-500 to-indigo-500 rounded-full flex items-center justify-center overflow-hidden shadow-md group-hover:shadow-lg transition-all-smooth">
-                  {session.user.image ? (
-                    <img src={session.user.image} alt={session.user.name ?? 'User avatar'} className="w-full h-full object-cover" />
-                  ) : (
-                    <span className="text-white text-lg">👤</span>
-                  )}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-gray-900 dark:text-white truncate">
-                    {session.user.name || '用户'}
-                  </p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
-                    {session.user.email}
-                  </p>
-                  <div className="flex items-center gap-1 mt-1">
-                    <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                    <span className="text-xs text-green-600 dark:text-green-400">在线</span>
-                  </div>
-                </div>
-                <div className="opacity-0 group-hover:opacity-100 transition-opacity">
-                  <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                  </svg>
-                </div>
-              </div>
-            </div>
-          )}
         </div>
-      </div>
+
+        {/* 底部账户与退出登录 */}
+        {session?.user && (
+          <div className="border-t border-[var(--paper-border)] p-3.5">
+            <div className="flex items-center gap-2.5 px-1">
+              <div className="w-8 h-8 rounded-full bg-[var(--paper-accent-soft)] text-[var(--paper-accent)] flex items-center justify-center text-xs font-semibold overflow-hidden shrink-0">
+                {session.user.image ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={session.user.image}
+                    alt={session.user.name ?? 'User avatar'}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <span>{(session.user.name || session.user.email || 'U').slice(0, 1).toUpperCase()}</span>
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium text-[var(--paper-text)] truncate leading-tight">
+                  {session.user.name || '用户'}
+                </p>
+                <p className="text-xs text-[var(--paper-text-muted)] truncate leading-tight mt-0.5">
+                  {session.user.email}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => { if (confirmDiaryLeave()) void signOut({ callbackUrl: '/auth/signin' }) }}
+                aria-label="退出登录"
+                title="退出登录"
+                className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-[var(--paper-border)] bg-[var(--paper-surface)] text-[var(--paper-text-muted)] hover:text-[var(--paper-danger)] hover:border-[var(--paper-danger-border)] transition-colors cursor-pointer shrink-0"
+              >
+                <LogoutIcon className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
+      </aside>
     </>
   )
-} 
+}

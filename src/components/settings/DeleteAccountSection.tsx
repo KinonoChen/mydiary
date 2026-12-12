@@ -38,18 +38,15 @@ export default function DeleteAccountSection({ userEmail }: DeleteAccountSection
         throw new Error(data.error || '删除账号失败')
       }
 
-      // 账号删除成功，退出登录并跳转到首页
-      await signOut({ 
+      await signOut({
         redirect: false,
-        callbackUrl: '/' 
+        callbackUrl: '/',
       })
-      
-      // 显示成功消息并跳转
+
       alert('账号已成功注销，所有数据已清除')
       router.push('/')
-
-    } catch (error) {
-      setError(error instanceof Error ? error.message : '删除账号失败，请重试')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '删除账号失败，请重试')
     } finally {
       setIsDeleting(false)
     }
@@ -57,92 +54,80 @@ export default function DeleteAccountSection({ userEmail }: DeleteAccountSection
 
   return (
     <>
-      <div className="bg-red-50 dark:bg-red-900/20 rounded-lg p-6 border border-red-200 dark:border-red-800">
-        <h3 className="text-lg font-semibold text-red-900 dark:text-red-100 mb-4">
-          危险区域
-        </h3>
-        
-        <div className="space-y-4">
-          <div>
-            <h4 className="text-md font-medium text-red-800 dark:text-red-200 mb-2">
-              注销账号
-            </h4>
-            <p className="text-sm text-red-700 dark:text-red-300 mb-4">
-              注销账号将永久删除您的所有数据，包括：
-            </p>
-            <ul className="text-sm text-red-700 dark:text-red-300 mb-4 ml-4 list-disc">
-              <li>所有日记内容</li>
-              <li>个人标签和设置</li>
-              <li>账号信息</li>
-              <li>登录会话</li>
-            </ul>
-            <p className="text-sm text-red-700 dark:text-red-300 mb-4 font-medium">
-              ⚠️ 此操作不可撤销，请谨慎操作！
-            </p>
-          </div>
-          
-          <button
-            onClick={() => setShowConfirmDialog(true)}
-            className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-md text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
-          >
-            注销账号
-          </button>
-        </div>
-      </div>
+      <section className="paper-alert-error p-6 space-y-4">
+        <h3 className="text-lg font-bold paper-heading">危险区域</h3>
 
-      {/* 确认对话框 */}
+        <div className="space-y-3 text-sm">
+          <h4 className="font-semibold">注销账号</h4>
+          <p className="opacity-90">注销账号将永久删除您的所有数据，包括：</p>
+          <ul className="ml-4 list-disc space-y-1 opacity-85">
+            <li>所有日记内容</li>
+            <li>个人标签和设置</li>
+            <li>账号信息</li>
+            <li>登录会话</li>
+          </ul>
+          <p className="font-medium">此操作不可撤销，请谨慎操作！</p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setShowConfirmDialog(true)}
+          className="px-4 py-2 rounded-lg bg-[var(--paper-danger)] hover:bg-[var(--paper-danger-hover)] text-white text-sm font-medium transition-colors cursor-pointer"
+        >
+          注销账号
+        </button>
+      </section>
+
       {showConfirmDialog && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-warm-gray dark:bg-gray-800 rounded-lg p-6 max-w-md w-full">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-center justify-center z-50 p-4">
+          <div className="paper-card p-6 max-w-md w-full space-y-4">
+            <h3 className="text-lg font-bold paper-heading text-[var(--paper-text)]">
               确认注销账号
             </h3>
-            
-            <div className="space-y-4">
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                您即将注销账号 <strong>{userEmail}</strong>
+
+            <div className="space-y-3 text-sm">
+              <p className="text-[var(--paper-text-secondary)]">
+                您即将注销账号 <strong className="text-[var(--paper-text)]">{userEmail}</strong>
               </p>
-              
-              <p className="text-sm text-red-600 dark:text-red-400 font-medium">
+
+              <p className="text-[var(--paper-danger)] font-medium">
                 此操作将永久删除您的所有数据，且无法恢复！
               </p>
-              
+
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <label className="block text-xs font-medium text-[var(--paper-text-secondary)] mb-2">
                   请输入 “删除我的账号” 来确认：
                 </label>
                 <input
                   type="text"
                   value={confirmText}
                   onChange={(e) => setConfirmText(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                  className="paper-input w-full px-3 py-2 text-sm"
                   placeholder="删除我的账号"
                 />
               </div>
-              
-              {error && (
-                <p className="text-sm text-red-600 dark:text-red-400">
-                  {error}
-                </p>
-              )}
+
+              {error && <p className="text-xs text-[var(--paper-danger)]">{error}</p>}
             </div>
-            
-            <div className="flex space-x-3 mt-6">
+
+            <div className="flex gap-3 pt-2">
               <button
+                type="button"
                 onClick={() => {
                   setShowConfirmDialog(false)
                   setConfirmText('')
                   setError('')
                 }}
                 disabled={isDeleting}
-                className="flex-1 px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-md hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+                className="paper-btn-secondary flex-1 px-4 py-2 text-sm cursor-pointer"
               >
                 取消
               </button>
               <button
+                type="button"
                 onClick={handleDeleteAccount}
                 disabled={isDeleting || confirmText !== '删除我的账号'}
-                className="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 disabled:bg-red-400 text-white rounded-md transition-colors"
+                className="flex-1 px-4 py-2 rounded-lg bg-[var(--paper-danger)] hover:bg-[var(--paper-danger-hover)] disabled:opacity-45 text-white text-sm font-medium transition-colors cursor-pointer"
               >
                 {isDeleting ? '删除中...' : '确认删除'}
               </button>

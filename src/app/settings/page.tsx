@@ -1,70 +1,71 @@
 'use client'
 
-import { useSession } from 'next-auth/react'
+import { signOut, useSession } from 'next-auth/react'
 import TimezoneSettings from '@/components/settings/TimezoneSettings'
 import TwoFactorSettings from '@/components/settings/TwoFactorSettings'
 import DiaryPrivacy from '@/components/settings/DiaryPrivacy'
 import DeleteAccountSection from '@/components/settings/DeleteAccountSection'
+import { LogoutIcon } from '@/components/ui/Icons'
 
 export default function SettingsPage() {
   const { data: session } = useSession()
 
   if (!session) {
     return (
-      <div className="min-h-screen bg-warm-gray dark:bg-gray-900 py-8 px-4">
-        <div className="max-w-3xl mx-auto">
-          <div className="text-center py-10">
-            <p className="text-gray-600 dark:text-gray-400">请登录后查看此页面</p>
-          </div>
-        </div>
+      <div className="max-w-3xl mx-auto py-12 text-center text-sm text-[var(--paper-text-muted)]">
+        请登录后查看此页面
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-warm-gray dark:bg-gray-900 py-8 px-4">
-      <div className="max-w-3xl mx-auto space-y-6">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">设置</h1>
-          <p className="text-gray-600 dark:text-gray-400">
-            管理您的个人偏好和应用设置
-          </p>
-        </div>
+    <div className="max-w-3xl mx-auto space-y-6">
+      <div className="pb-4 border-b border-[var(--paper-border)]">
+        <h1 className="text-2xl sm:text-3xl font-bold paper-heading text-[var(--paper-text)]">
+          设置
+        </h1>
+        <p className="text-sm text-[var(--paper-text-secondary)] mt-1">
+          管理你的安全验证、日记加密、个人偏好与账户信息
+        </p>
+      </div>
 
-        <TwoFactorSettings />
-        <DiaryPrivacy />
+      <TwoFactorSettings />
+      <DiaryPrivacy />
+      <TimezoneSettings />
 
-        {/* 时区设置 */}
-        <TimezoneSettings />
-
-        {/* 账户信息 */}
-        <div className="bg-warm-gray dark:bg-gray-800 rounded-lg p-6 shadow-sm border border-gray-200 dark:border-gray-700">
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+      {/* 账户信息 */}
+      <section className="paper-card p-6 space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="text-lg font-bold paper-heading text-[var(--paper-text)]">
             账户信息
           </h3>
-          <div className="space-y-3">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                邮箱
-              </label>
-              <div className="mt-1 text-sm text-gray-900 dark:text-white">
-                {session.user?.email}
-              </div>
+          <button
+            type="button"
+            onClick={() => signOut({ callbackUrl: '/auth/signin' })}
+            className="paper-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs cursor-pointer"
+          >
+            <LogoutIcon className="w-3.5 h-3.5" />
+            <span>退出登录</span>
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+          <div className="paper-subtle p-3.5">
+            <div className="text-xs text-[var(--paper-text-muted)]">邮箱</div>
+            <div className="mt-1 font-medium text-[var(--paper-text)] break-all">
+              {session.user?.email}
             </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                用户名
-              </label>
-              <div className="mt-1 text-sm text-gray-900 dark:text-white">
-                {session.user?.name || '未设置'}
-              </div>
+          </div>
+          <div className="paper-subtle p-3.5">
+            <div className="text-xs text-[var(--paper-text-muted)]">用户名</div>
+            <div className="mt-1 font-medium text-[var(--paper-text)]">
+              {session.user?.name || '未设置'}
             </div>
           </div>
         </div>
+      </section>
 
-        {/* 账号注销 */}
-        <DeleteAccountSection userEmail={session.user?.email || ''} />
-      </div>
+      <DeleteAccountSection userEmail={session.user?.email || ''} />
     </div>
   )
 }

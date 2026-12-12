@@ -4,8 +4,8 @@ import { useEffect, useState, use } from 'react'
 import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { formatDateTime, formatFullDateTime } from '@/lib/utils'
+import { ArrowLeftIcon, EditIcon, FileTextIcon, TrashIcon } from '@/components/ui/Icons'
 
-// 标签类型
 interface Tag {
   id: string
   type: 'tag' | 'mood' | 'weather'
@@ -32,94 +32,69 @@ export default function DiaryDetailPage({ params }: { params: Promise<{ id: stri
   const [error, setError] = useState<string | null>(null)
   const router = useRouter()
   const { data: session } = useSession()
-  
-  // 用户标签
+
   const [userMoods, setUserMoods] = useState<Tag[]>([])
   const [userWeathers, setUserWeathers] = useState<Tag[]>([])
-  const [isLoadingTags, setIsLoadingTags] = useState(true)
 
-  // 加载用户标签
   useEffect(() => {
     const fetchTags = async () => {
       if (!session) return
-      
-      try {
-        setIsLoadingTags(true)
-        const response = await fetch('/api/tags')
-        
-        if (!response.ok) {
-          throw new Error('获取标签失败')
-        }
 
+      try {
+        const response = await fetch('/api/tags')
+        if (!response.ok) throw new Error('获取标签失败')
         const data = await response.json()
-        
-        // 获取心情和天气标签
         setUserMoods(data.moods.custom)
         setUserWeathers(data.weathers.custom)
-      } catch (error) {
-        console.error('获取标签数据失败:', error)
-      } finally {
-        setIsLoadingTags(false)
+      } catch (err) {
+        console.error('获取标签数据失败:', err)
       }
     }
 
     fetchTags()
   }, [session])
 
-  // 获取标签显示
-  const getTagDisplay = (value: string, type: 'mood' | 'weather'): { text: string, icon: string } => {
+  const getTagDisplay = (value: string, type: 'mood' | 'weather'): { text: string; icon: string } => {
     if (type === 'mood') {
-      // 查找自定义心情
-      const customMood = userMoods.find(m => m.value === value || m.label === value)
+      const customMood = userMoods.find((m) => m.value === value || m.label === value)
       if (customMood) {
-        return { 
-          text: customMood.label || customMood.value,
-          icon: customMood.icon || '😐' 
-        }
+        return { text: customMood.label || customMood.value, icon: customMood.icon || '😐' }
       }
-      // 未找到则直接返回值
       return { text: value, icon: '😐' }
     } else {
-      // 查找自定义天气
-      const customWeather = userWeathers.find(w => w.value === value || w.label === value)
+      const customWeather = userWeathers.find((w) => w.value === value || w.label === value)
       if (customWeather) {
-        return { 
-          text: customWeather.label || customWeather.value,
-          icon: customWeather.icon || '🌤️' 
-        }
+        return { text: customWeather.label || customWeather.value, icon: customWeather.icon || '🌤️' }
       }
-      // 未找到则直接返回值
       return { text: value, icon: '🌤️' }
     }
   }
 
   useEffect(() => {
-    if (session) {
-      fetchDiary()
-    }
-  }, [session, resolvedParams.id])
+    if (!session) return
+    const loadDiary = async () => {
+      try {
+        setLoading(true)
+        const response = await fetch(`/api/diaries/${resolvedParams.id}`)
 
-  const fetchDiary = async () => {
-    try {
-      setLoading(true)
-      const response = await fetch(`/api/diaries/${resolvedParams.id}`)
-      
-      if (!response.ok) {
-        if (response.status === 404) {
-          throw new Error('日记不存在')
+        if (!response.ok) {
+          if (response.status === 404) {
+            throw new Error('日记不存在')
+          }
+          throw new Error('获取日记失败')
         }
-        throw new Error('获取日记失败')
-      }
 
-      const data = await response.json()
-      setDiary(data)
-    } catch (err) {
-      console.error('Error fetching diary:', err)
-      setError(err instanceof Error ? err.message : '获取日记失败')
-    } finally {
-      setLoading(false)
+        const data = await response.json()
+        setDiary(data)
+      } catch (err) {
+        console.error('Error fetching diary:', err)
+        setError(err instanceof Error ? err.message : '获取日记失败')
+      } finally {
+        setLoading(false)
+      }
     }
-  }
+    loadDiary()
+  }, [session, resolvedParams.id])
 
   const handleEdit = () => {
     router.push(`/diary/edit/${resolvedParams.id}`)
@@ -132,7 +107,7 @@ export default function DiaryDetailPage({ params }: { params: Promise<{ id: stri
 
     try {
       const response = await fetch(`/api/diaries/${resolvedParams.id}`, {
-        method: 'DELETE'
+        method: 'DELETE',
       })
 
       if (!response.ok) {
@@ -147,25 +122,23 @@ export default function DiaryDetailPage({ params }: { params: Promise<{ id: stri
     }
   }
 
-
-
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="text-lg text-gray-600 dark:text-gray-400">加载中...</div>
+      <div className="flex items-center justify-center min-h-[50vh]">
+        <div className="text-sm text-[var(--paper-text-muted)]">加载中...</div>
       </div>
     )
   }
 
   if (error || !diary) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-screen">
-        <div className="text-lg text-red-600 dark:text-red-400 mb-4">
+      <div className="flex flex-col items-center justify-center min-h-[50vh] space-y-4">
+        <div className="text-base text-[var(--paper-danger)]">
           {error || '日记不存在'}
         </div>
         <button
           onClick={() => router.push('/diary')}
-          className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition-colors"
+          className="paper-btn-primary px-5 py-2 text-sm cursor-pointer"
         >
           返回日记列表
         </button>
@@ -174,126 +147,132 @@ export default function DiaryDetailPage({ params }: { params: Promise<{ id: stri
   }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
+    <div className="max-w-[720px] mx-auto space-y-5">
       {/* 头部操作栏 */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex items-center justify-between gap-3">
         <button
+          type="button"
           onClick={() => router.back()}
-          className="mb-4 sm:mb-0 flex items-center text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors"
+          className="inline-flex items-center gap-1.5 text-sm text-[var(--paper-text-secondary)] hover:text-[var(--paper-text)] transition-colors cursor-pointer"
         >
-          <span className="mr-2">←</span>
-          返回
+          <ArrowLeftIcon className="w-4 h-4" />
+          <span>返回</span>
         </button>
-        
-        <div className="flex space-x-3">
+
+        <div className="flex items-center gap-2">
           <button
+            type="button"
             onClick={handleEdit}
-            className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition-colors cursor-pointer"
+            className="paper-btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm cursor-pointer"
           >
-            编辑
+            <EditIcon className="w-3.5 h-3.5" />
+            <span>编辑</span>
           </button>
           <button
+            type="button"
             onClick={handleDelete}
-            className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg font-medium transition-colors"
+            className="paper-btn-danger inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm cursor-pointer"
           >
-            删除
+            <TrashIcon className="w-3.5 h-3.5" />
+            <span>删除</span>
           </button>
         </div>
       </div>
 
-      {/* 日记内容 */}
-      <div className="bg-warm-gray dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700">
-        <div className="p-6 border-b border-gray-200 dark:border-gray-700">
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">
-            {diary.title}
-          </h1>
-          
-          <div className="flex flex-wrap items-center gap-4 text-sm text-gray-600 dark:text-gray-400">
-            <span>
-              {formatDateTime(diary.createdAt)}
-            </span>
-            
-            {diary.weather && diary.weather.length > 0 && (
-              <span className="flex items-center gap-1" title={diary.weather.map(w => getTagDisplay(w, 'weather').text).join(', ')}>
-                {diary.weather.map(w => {
-                  const weather = getTagDisplay(w, 'weather');
-                  return (
-                    <span key={w} className="flex items-center gap-1 mr-2">
-                      {weather.icon}
-                      {weather.text}
-                    </span>
-                  );
-                })}
-              </span>
-            )}
-            
-            {diary.mood && diary.mood.length > 0 && (
-              <span className="flex items-center gap-1" title={diary.mood.map(m => getTagDisplay(m, 'mood').text).join(', ')}>
-                {diary.mood.map(m => {
-                  const mood = getTagDisplay(m, 'mood');
-                  return (
-                    <span key={m} className="flex items-center gap-1 mr-2">
-                      {mood.icon}
-                      {mood.text}
-                    </span>
-                  );
-                })}
-              </span>
-            )}
-            
-            <span className="text-gray-500 dark:text-gray-400">
+      {/* 黄金阅读宽度纸页 */}
+      <article className="paper-card overflow-hidden">
+        <header className="px-6 sm:px-9 pt-7 pb-5 border-b border-[var(--paper-border)] space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs paper-num text-[var(--paper-text-muted)]">
+            <span>{formatDateTime(diary.createdAt)}</span>
+            <span className="inline-flex items-center gap-1">
+              <FileTextIcon className="w-3.5 h-3.5" />
               约 {diary.content.length} 字
             </span>
           </div>
-        </div>
 
-        <div className="p-6">
-          <div className="prose prose-lg max-w-none dark:prose-invert">
-            <div className="whitespace-pre-wrap text-gray-900 dark:text-white leading-relaxed">
-              {diary.content}
+          <h1 className="text-2xl sm:text-3xl font-bold paper-heading text-[var(--paper-text)] leading-snug tracking-tight">
+            {diary.title}
+          </h1>
+
+          {/* 完整保留天气与心情 Emoji */}
+          {((diary.weather && diary.weather.length > 0) || (diary.mood && diary.mood.length > 0)) && (
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              {diary.mood && diary.mood.length > 0 && diary.mood.map((m) => {
+                const mood = getTagDisplay(m, 'mood')
+                return (
+                  <span
+                    key={`m-${m}`}
+                    className="paper-pill-active inline-flex items-center gap-1 px-2.5 py-1"
+                  >
+                    <span>{mood.icon}</span>
+                    <span>{mood.text}</span>
+                  </span>
+                )
+              })}
+
+              {diary.weather && diary.weather.length > 0 && diary.weather.map((w) => {
+                const weather = getTagDisplay(w, 'weather')
+                return (
+                  <span
+                    key={`w-${w}`}
+                    className="paper-pill inline-flex items-center gap-1 px-2.5 py-1"
+                  >
+                    <span>{weather.icon}</span>
+                    <span>{weather.text}</span>
+                  </span>
+                )
+              })}
             </div>
+          )}
+        </header>
+
+        <div className="px-6 sm:px-9 py-7">
+          <div className="whitespace-pre-wrap text-[15px] sm:text-base text-[var(--paper-text)] leading-[1.95] tracking-[0.01em]">
+            {diary.content}
           </div>
         </div>
 
-        {diary.tags.length > 0 && (
-          <div className="p-6 pt-0">
-            <div className="flex flex-wrap gap-2">
-              {diary.tags.map((tag) => (
-                <span
-                  key={tag}
-                  className="inline-flex items-center px-3 py-1 rounded-full text-sm bg-blue-100 dark:bg-blue-900/20 text-blue-800 dark:text-blue-300"
-                >
-                  {tag}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
+        {(diary.tags.length > 0 || diary.updatedAt !== diary.createdAt) && (
+          <footer className="px-6 sm:px-9 pb-7 pt-4 border-t border-[var(--paper-border)] space-y-3">
+            {diary.tags.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {diary.tags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="paper-pill inline-flex items-center px-3 py-1 text-xs"
+                  >
+                    #{tag}
+                  </span>
+                ))}
+              </div>
+            )}
 
-        {diary.updatedAt !== diary.createdAt && (
-          <div className="px-6 pb-6">
-            <div className="text-xs text-gray-500 dark:text-gray-400">
-              最后编辑于 {formatFullDateTime(diary.updatedAt)}
-            </div>
-          </div>
+            {diary.updatedAt !== diary.createdAt && (
+              <div className="text-xs paper-num text-[var(--paper-text-muted)]">
+                最后编辑于 {formatFullDateTime(diary.updatedAt)}
+              </div>
+            )}
+          </footer>
         )}
-      </div>
+      </article>
 
-      {/* 导航按钮 */}
-      <div className="flex justify-center space-x-4">
+      {/* 底部导航 */}
+      <div className="flex justify-center gap-3 pt-1">
         <button
+          type="button"
           onClick={() => router.push('/diary')}
-          className="bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 px-6 py-3 rounded-lg font-medium transition-colors cursor-pointer"
+          className="paper-btn-secondary px-5 py-2.5 text-sm cursor-pointer"
         >
           所有日记
         </button>
         <button
+          type="button"
           onClick={() => router.push('/dashboard')}
-          className="bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 px-6 py-3 rounded-lg font-medium transition-colors cursor-pointer"
+          className="paper-btn-secondary px-5 py-2.5 text-sm cursor-pointer"
         >
           返回首页
         </button>
       </div>
     </div>
   )
-} 
+}

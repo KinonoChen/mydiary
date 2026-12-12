@@ -1,0 +1,106 @@
+const assert = require('node:assert/strict')
+
+// Only called by the integration harness, which uses a disposable copy of dev.db.
+module.exports = async function checkUI(page, prisma, userId, diaryId) {
+  await prisma.diary.createMany({ data: Array.from({ length: 65 }, (_, i) => ({
+    userId, title: 'Demo-' + i, content: 'find-demo ' + (i === 64 ? 'oldest-needle' : ''),
+    tags: '[]', createdAt: new Date(Date.UTC(2024, 11, 20 - i * 6)),
+  })) })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/settings')
+  await page.locator('header').getByText('已加密 1/67').waitFor()
+  await page.getByText('已加密 1 / 67 篇').waitFor()
+  const download = page.getByRole('button', { name: /导出全部日记/ })
+  assert.equal(await download.count(), 0)
+  await page.setViewportSize({ width: 1280, height: 844 })
+  await download.waitFor()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await download.waitFor({ state: 'detached' })
+  console.log('PASS export control only visible in desktop layout')
+  await page.evaluate(() => window.scrollTo(0, 400))
+  await page.waitForTimeout(450)
+  assert.equal((await page.locator('header').first().boundingBox()).y, 0)
+  const theme = page.locator('header button[aria-label*="模式"]')
+  await theme.click()
+  await page.getByRole('button', { name: '更多', exact: true }).click()
+  const side = page.locator('aside button[aria-label*="模式"]')
+  assert.equal(await theme.getAttribute('aria-label'), await side.getAttribute('aria-label'))
+  await side.click()
+  assert.equal(await theme.getAttribute('aria-label'), await side.getAttribute('aria-label'))
+  console.log('PASS mobile encryption status, sticky header and theme sync')
+
+  await page.goto('/search')
+  await page.locator('#search').fill('find-demo')
+  await page.locator('#search').press('Enter')
+  await page.getByText('找到 65 条相关日记').waitFor()
+  await page.waitForTimeout(600)
+  assert.equal(await page.locator('main article').count(), 10)
+  for (let n = 2; n <= 7; n++) {
+    await page.getByRole('button', { name: '下一页' }).click()
+    await page.getByText(n + ' / 7', { exact: true }).waitFor()
+  }
+  assert.equal(await page.locator('main article').count(), 5)
+  await page.locator('#search').fill('oldest-needle')
+  await page.getByText('找到 1 条相关日记').waitFor()
+  await page.getByText('Demo-64', { exact: true }).waitFor()
+  console.log('PASS search debounce, all seven pages, reset after filter change')
+
+  await page.goto('/timeline')
+  const select = page.getByLabel('跳转到月份')
+  await select.selectOption('2023-12')
+  await page.getByText('Demo-64', { exact: true }).waitFor()
+  await page.getByLabel('在时间主线中搜索').click()
+  const search = page.getByLabel('搜索时间主线')
+  const rect = await search.boundingBox()
+  assert.ok(rect.x >= 0 && rect.x + rect.width <= 390)
+  await search.fill('oldest-needle')
+  await page.getByText('共 1 篇日记', { exact: true }).waitFor()
+  await page.getByText('Demo-64', { exact: true }).waitFor()
+  console.log('PASS historical month jump, mobile search geometry and full timeline search')
+
+  const dialogs = []
+  let accept = false
+  const answer = async dialog => {
+    dialogs.push(dialog.type())
+    if (accept) await dialog.accept()
+    else await dialog.dismiss()
+  }
+  page.on('dialog', answer)
+  try {
+    await page.getByLabel('写新日记', { exact: true }).last().click()
+    const content = page.locator('#content')
+    const canUnload = () => page.evaluate(() => window.dispatchEvent(new Event('beforeunload', { cancelable: true })))
+    assert.equal(await canUnload(), true)
+    await content.fill('unsaved')
+    assert.equal(await canUnload(), false)
+    await content.fill('')
+    assert.equal(await canUnload(), true)
+    await content.fill('unsaved')
+    await page.locator('nav[aria-label="移动端底部导航"] a[href="/diary"]').click()
+    assert.deepEqual(dialogs, ['confirm'])
+    assert.equal(await content.inputValue(), 'unsaved')
+    await page.evaluate(() => history.back())
+    await page.waitForTimeout(400)
+    assert.equal(dialogs.length, 2)
+    assert.equal(new URL(page.url()).pathname, '/diary/new')
+    assert.equal(await content.inputValue(), 'unsaved')
+    await page.getByRole('button', { name: '取消', exact: true }).click()
+    assert.equal(dialogs.length, 3)
+    await page.locator('#title').fill('UI test')
+    await page.getByRole('button', { name: '发布日记', exact: true }).click()
+    await page.waitForURL('**/diary')
+    assert.equal(dialogs.length, 3)
+    await page.goto('/diary/edit/' + diaryId)
+    await page.locator('#title').fill('Changed')
+    await page.getByLabel('安全与设置').click()
+    assert.equal(dialogs.length, 4)
+    assert.equal(await page.locator('#title').inputValue(), 'Changed')
+    accept = true
+    await page.getByLabel('安全与设置').click()
+    await page.waitForURL('**/settings')
+    assert.deepEqual(dialogs, Array(5).fill('confirm'))
+    console.log('PASS unsaved new/edit, back, cancel, accept and successful save')
+  } finally {
+    page.off('dialog', answer)
+  }
+}

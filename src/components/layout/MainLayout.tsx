@@ -1,11 +1,20 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
+import { EncryptionStatus } from '@/components/providers/EncryptionStatus'
 import Header from './Header'
 import BrowserUnlock from './BrowserUnlock'
 import Sidebar from './Sidebar'
+import {
+  BookIcon,
+  HomeIcon,
+  MenuIcon,
+  PlusIcon,
+  TimelineIcon,
+} from '@/components/ui/Icons'
 
 interface MainLayoutProps {
   children: React.ReactNode
@@ -14,89 +23,118 @@ interface MainLayoutProps {
 export default function MainLayout({ children }: MainLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const pathname = usePathname()
-  
+
   // 检查是否为认证页面
   const isAuthPage = pathname?.startsWith('/auth/')
   const { status, data } = useSession()
   const router = useRouter()
+
   useEffect(() => {
     if (!isAuthPage && status === 'unauthenticated') router.replace('/auth/signin')
   }, [isAuthPage, status, router])
+
   if (!isAuthPage && status !== 'authenticated') return null
   if (!isAuthPage && data?.locked) return <BrowserUnlock />
 
-  // 如果是认证页面，返回简单布局
+  // 认证页面使用简洁布局
   if (isAuthPage) {
     return (
-      <div className="min-h-screen bg-warm-gray dark:bg-gray-900">
+      <div className="min-h-screen bg-[var(--paper-bg)] text-[var(--paper-text)]">
         {children}
       </div>
     )
   }
 
+  const isDashboard = pathname === '/dashboard'
+  const isDiary = pathname === '/diary' || (pathname?.startsWith('/diary/') && pathname !== '/diary/new')
+  const isTimeline = pathname === '/timeline' || pathname?.startsWith('/timeline/')
+
   return (
-    <div className="min-h-screen bg-warm-gray dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 transition-all-smooth">
-      {/* Header */}
-      <div className="lg:hidden">
-        <Header />
-      </div>
+    <EncryptionStatus key={data?.user.id}>
+      <div className="min-h-screen bg-[var(--paper-bg)] text-[var(--paper-text)] transition-colors-smooth">
+        {/* 桌面端固定左侧边栏 + 移动端抽屉 */}
+        <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
-      <div className="flex h-screen lg:h-auto">
-        {/* Sidebar */}
-        <Sidebar
-          isOpen={sidebarOpen}
-          onClose={() => setSidebarOpen(false)}
-        />
+        {/* 主内容区域：仅在 lg+ 为 w-60 固定侧栏留出精确 240px 左边距，消除双重偏移 */}
+        <div className="min-h-screen flex flex-col lg:pl-60">
+          {/* 移动端单顶栏（桌面端由侧栏统一承担，不再重复显示顶栏） */}
+          <Header />
 
-        {/* Main content */}
-        <div className="flex-1 flex flex-col min-h-screen lg:pl-64">
-          {/* Desktop Header */}
-          <div className="hidden lg:block animate-slide-in-down">
-            <Header />
-          </div>
-
-          {/* Page content */}
-          <main className="flex-1 px-4 py-6 lg:px-8 animate-fade-in">
-            <div className="max-w-7xl mx-auto">
+          {/* 页面内容 */}
+          <main className="flex-1 px-4 py-6 pb-24 sm:px-6 lg:px-10 lg:py-8 lg:pb-10 animate-fade-in">
+            <div className="max-w-5xl mx-auto">
               {children}
             </div>
           </main>
 
-          {/* Footer */}
-          <footer className="bg-warm-gray-80 dark:bg-gray-900/80 backdrop-blur-sm border-t border-gray-200 dark:border-gray-700 py-6 mt-auto">
-            <div className="max-w-7xl mx-auto px-4 lg:px-8">
-              <div className="text-center">
-                <div className="text-sm text-gray-500 dark:text-gray-400 mb-2">
-                  © 2024 MyDiary. 用心记录生活的每一天。
-                </div>
-                <div className="flex items-center justify-center gap-4 text-xs text-gray-400 dark:text-gray-500">
-                  <span className="flex items-center gap-1">
-                    <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                      <path fillRule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clipRule="evenodd" />
-                    </svg>
-                    用心制作
-                  </span>
-                  <span>•</span>
-                  <span>安全私密</span>
-                  <span>•</span>
-                  <span>持续改进</span>
-                </div>
-              </div>
+          {/* 桌面端轻量页脚 */}
+          <footer className="hidden lg:block border-t border-[var(--paper-border)] py-5 mt-auto">
+            <div className="max-w-5xl mx-auto px-10 flex items-center justify-between text-xs text-[var(--paper-text-muted)]">
+              <span>MyDiary · 用心记录生活的每一天</span>
+              <span>安全私密 · 纸墨留痕</span>
             </div>
           </footer>
         </div>
-      </div>
 
-      {/* Mobile menu button - floating */}
-      <button
-        type="button"
-        className="lg:hidden fixed bottom-6 right-6 z-40 w-14 h-14 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-full shadow-lg hover:shadow-xl flex items-center justify-center transition-all-smooth hover-lift animate-scale-in"
-        onClick={() => setSidebarOpen(true)}
-      >
-        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-        </svg>
-      </button>
-    </div>
+        {/* 移动端底部原生导航栏（替代原双汉堡菜单，居中拇指热区直达写日记） */}
+        <nav
+          aria-label="移动端底部导航"
+          className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[var(--paper-surface)]/95 backdrop-blur-md border-t border-[var(--paper-border)] px-2 pt-1.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]"
+        >
+          <div className="grid grid-cols-5 items-center max-w-lg mx-auto">
+            <Link
+              href="/dashboard"
+              className={`flex flex-col items-center gap-1 py-1 text-xs transition-colors ${
+                isDashboard ? 'text-[var(--paper-accent)] font-medium' : 'text-[var(--paper-text-muted)]'
+              }`}
+            >
+              <HomeIcon className="w-5 h-5" />
+              <span>概览</span>
+            </Link>
+
+            <Link
+              href="/diary"
+              className={`flex flex-col items-center gap-1 py-1 text-xs transition-colors ${
+                isDiary ? 'text-[var(--paper-accent)] font-medium' : 'text-[var(--paper-text-muted)]'
+              }`}
+            >
+              <BookIcon className="w-5 h-5" />
+              <span>日记</span>
+            </Link>
+
+            <Link
+              href="/diary/new"
+              aria-label="写新日记"
+              className="flex flex-col items-center justify-center -mt-5"
+            >
+              <span className="w-12 h-12 rounded-2xl bg-[var(--paper-accent)] text-[var(--paper-accent-fg)] shadow-md flex items-center justify-center active:scale-95 transition-transform">
+                <PlusIcon className="w-6 h-6" />
+              </span>
+            </Link>
+
+            <Link
+              href="/timeline"
+              className={`flex flex-col items-center gap-1 py-1 text-xs transition-colors ${
+                isTimeline ? 'text-[var(--paper-accent)] font-medium' : 'text-[var(--paper-text-muted)]'
+              }`}
+            >
+              <TimelineIcon className="w-5 h-5" />
+              <span>时间轴</span>
+            </Link>
+
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              className={`flex flex-col items-center gap-1 py-1 text-xs transition-colors cursor-pointer ${
+                sidebarOpen ? 'text-[var(--paper-accent)] font-medium' : 'text-[var(--paper-text-muted)]'
+              }`}
+            >
+              <MenuIcon className="w-5 h-5" />
+              <span>更多</span>
+            </button>
+          </div>
+        </nav>
+      </div>
+    </EncryptionStatus>
   )
 }

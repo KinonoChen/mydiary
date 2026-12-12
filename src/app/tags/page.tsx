@@ -4,7 +4,6 @@ import { useState, useEffect } from 'react'
 import { useSession } from 'next-auth/react'
 import { toast } from 'react-hot-toast'
 
-// 标签类型
 interface Tag {
   id: string
   type: 'tag' | 'mood' | 'weather'
@@ -13,18 +12,17 @@ interface Tag {
   icon: string | null
 }
 
-// 标签分类
 interface TagsData {
   tags: {
     default: string[]
     custom: Tag[]
   }
   moods: {
-    default: { value: string, label: string }[]
+    default: { value: string; label: string }[]
     custom: Tag[]
   }
   weathers: {
-    default: { value: string, label: string }[]
+    default: { value: string; label: string }[]
     custom: Tag[]
   }
 }
@@ -33,29 +31,28 @@ export default function TagsPage() {
   const { data: session } = useSession()
   const [loading, setLoading] = useState(true)
   const [tagsData, setTagsData] = useState<TagsData | null>(null)
-  
+
   const [newTag, setNewTag] = useState('')
   const [newMood, setNewMood] = useState({ label: '', icon: '' })
   const [newWeather, setNewWeather] = useState({ label: '', icon: '' })
-  
+
   const [activeTab, setActiveTab] = useState<'tag' | 'mood' | 'weather'>('tag')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  // 获取所有标签数据
   useEffect(() => {
     const fetchTags = async () => {
       try {
         setLoading(true)
         const response = await fetch('/api/tags')
-        
+
         if (!response.ok) {
           throw new Error('获取标签失败')
         }
 
         const data = await response.json()
         setTagsData(data)
-      } catch (error) {
-        console.error('获取标签数据失败:', error)
+      } catch (err) {
+        console.error('获取标签数据失败:', err)
         toast.error('获取标签数据失败')
       } finally {
         setLoading(false)
@@ -67,7 +64,6 @@ export default function TagsPage() {
     }
   }, [session])
 
-  // 添加标签
   const handleAddTag = async () => {
     if (!newTag.trim()) {
       toast.error('标签不能为空')
@@ -78,13 +74,8 @@ export default function TagsPage() {
       setIsSubmitting(true)
       const response = await fetch('/api/tags', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          type: 'tag',
-          value: newTag.trim()
-        }),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'tag', value: newTag.trim() }),
       })
 
       if (!response.ok) {
@@ -93,30 +84,21 @@ export default function TagsPage() {
       }
 
       const addedTag = await response.json()
-      
-      // 更新本地状态
-      setTagsData(prev => {
-        if (!prev) return prev
-        return {
-          ...prev,
-          tags: {
-            ...prev.tags,
-            custom: [addedTag, ...prev.tags.custom]
-          }
-        }
-      })
-      
+      setTagsData((prev) =>
+        prev
+          ? { ...prev, tags: { ...prev.tags, custom: [addedTag, ...prev.tags.custom] } }
+          : prev
+      )
       setNewTag('')
       toast.success('标签添加成功')
-    } catch (error) {
-      console.error('添加标签失败:', error)
-      toast.error(error instanceof Error ? error.message : '添加标签失败')
+    } catch (err) {
+      console.error('添加标签失败:', err)
+      toast.error(err instanceof Error ? err.message : '添加标签失败')
     } finally {
       setIsSubmitting(false)
     }
   }
 
-  // 添加心情
   const handleAddMood = async () => {
     if (!newMood.label.trim()) {
       toast.error('心情名称不能为空')
@@ -127,14 +109,12 @@ export default function TagsPage() {
       setIsSubmitting(true)
       const response = await fetch('/api/tags', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           type: 'mood',
           value: newMood.label.trim(),
           label: newMood.label.trim(),
-          icon: newMood.icon
+          icon: newMood.icon,
         }),
       })
 
@@ -144,30 +124,21 @@ export default function TagsPage() {
       }
 
       const addedMood = await response.json()
-      
-      // 更新本地状态
-      setTagsData(prev => {
-        if (!prev) return prev
-        return {
-          ...prev,
-          moods: {
-            ...prev.moods,
-            custom: [addedMood, ...prev.moods.custom]
-          }
-        }
-      })
-      
+      setTagsData((prev) =>
+        prev
+          ? { ...prev, moods: { ...prev.moods, custom: [addedMood, ...prev.moods.custom] } }
+          : prev
+      )
       setNewMood({ label: '', icon: '' })
       toast.success('心情添加成功')
-    } catch (error) {
-      console.error('添加心情失败:', error)
-      toast.error(error instanceof Error ? error.message : '添加心情失败')
+    } catch (err) {
+      console.error('添加心情失败:', err)
+      toast.error(err instanceof Error ? err.message : '添加心情失败')
     } finally {
       setIsSubmitting(false)
     }
   }
 
-  // 添加天气
   const handleAddWeather = async () => {
     if (!newWeather.label.trim()) {
       toast.error('天气名称不能为空')
@@ -178,14 +149,12 @@ export default function TagsPage() {
       setIsSubmitting(true)
       const response = await fetch('/api/tags', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           type: 'weather',
           value: newWeather.label.trim(),
           label: newWeather.label.trim(),
-          icon: newWeather.icon
+          icon: newWeather.icon,
         }),
       })
 
@@ -195,372 +164,281 @@ export default function TagsPage() {
       }
 
       const addedWeather = await response.json()
-      
-      // 更新本地状态
-      setTagsData(prev => {
-        if (!prev) return prev
-        return {
-          ...prev,
-          weathers: {
-            ...prev.weathers,
-            custom: [addedWeather, ...prev.weathers.custom]
-          }
-        }
-      })
-      
+      setTagsData((prev) =>
+        prev
+          ? { ...prev, weathers: { ...prev.weathers, custom: [addedWeather, ...prev.weathers.custom] } }
+          : prev
+      )
       setNewWeather({ label: '', icon: '' })
       toast.success('天气添加成功')
-    } catch (error) {
-      console.error('添加天气失败:', error)
-      toast.error(error instanceof Error ? error.message : '添加天气失败')
+    } catch (err) {
+      console.error('添加天气失败:', err)
+      toast.error(err instanceof Error ? err.message : '添加天气失败')
     } finally {
       setIsSubmitting(false)
     }
   }
 
-  // 删除标签
   const handleDeleteTag = async (id: string, type: 'tag' | 'mood' | 'weather') => {
     if (!confirm('确定要删除这个标签吗？')) return
 
     try {
-      const response = await fetch(`/api/tags/${id}`, {
-        method: 'DELETE',
-      })
+      const response = await fetch(`/api/tags/${id}`, { method: 'DELETE' })
 
       if (!response.ok) {
         const data = await response.json()
         throw new Error(data.error || '删除标签失败')
       }
 
-      // 更新本地状态
-      setTagsData(prev => {
+      setTagsData((prev) => {
         if (!prev) return prev
-
         if (type === 'tag') {
-          return {
-            ...prev,
-            tags: {
-              ...prev.tags,
-              custom: prev.tags.custom.filter(tag => tag.id !== id)
-            }
-          }
-        } else if (type === 'mood') {
-          return {
-            ...prev,
-            moods: {
-              ...prev.moods,
-              custom: prev.moods.custom.filter(mood => mood.id !== id)
-            }
-          }
-        } else {
-          return {
-            ...prev,
-            weathers: {
-              ...prev.weathers,
-              custom: prev.weathers.custom.filter(weather => weather.id !== id)
-            }
-          }
+          return { ...prev, tags: { ...prev.tags, custom: prev.tags.custom.filter((t) => t.id !== id) } }
         }
+        if (type === 'mood') {
+          return { ...prev, moods: { ...prev.moods, custom: prev.moods.custom.filter((m) => m.id !== id) } }
+        }
+        return { ...prev, weathers: { ...prev.weathers, custom: prev.weathers.custom.filter((w) => w.id !== id) } }
       })
-      
+
       toast.success('删除成功')
-    } catch (error) {
-      console.error('删除标签失败:', error)
-      toast.error(error instanceof Error ? error.message : '删除标签失败')
+    } catch (err) {
+      console.error('删除标签失败:', err)
+      toast.error(err instanceof Error ? err.message : '删除标签失败')
     }
   }
 
-  // 标签Tab
   const renderTagsTab = () => (
-    <div>
-      <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">标签管理</h3>
-      
-      {/* 添加新标签 */}
-      <div className="mb-6">
-        <div className="flex items-center space-x-2">
+    <div className="space-y-6">
+      <div>
+        <h3 className="text-base font-bold paper-heading text-[var(--paper-text)] mb-3">添加新标签</h3>
+        <div className="flex items-center gap-2.5">
           <input
             type="text"
             value={newTag}
             onChange={(e) => setNewTag(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && handleAddTag()}
             placeholder="输入新标签"
-            className="flex-1 border border-gray-300 dark:border-gray-600 rounded-md px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+            className="paper-input flex-1 px-3.5 py-2 text-sm"
           />
           <button
+            type="button"
             onClick={handleAddTag}
             disabled={isSubmitting || !newTag.trim()}
-            className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md disabled:opacity-50 disabled:cursor-not-allowed"
+            className="paper-btn-primary px-4 py-2 text-sm cursor-pointer shrink-0"
           >
             添加
           </button>
         </div>
       </div>
 
-      <div className="space-y-6">
-        {/* 系统预设标签 */}
-        {/* <div>
-          <h4 className="text-md font-medium text-gray-800 dark:text-gray-200 mb-3">系统预设标签</h4>
+      <div>
+        <h4 className="text-xs font-medium text-[var(--paper-text-secondary)] mb-3">
+          已有标签（{tagsData?.tags.custom.length || 0}）
+        </h4>
+        {tagsData?.tags.custom.length ? (
           <div className="flex flex-wrap gap-2">
-            {tagsData?.tags.default.map((tag) => (
-              <span 
-                key={tag}
-                className="inline-flex items-center px-3 py-1 rounded-full text-sm bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200"
+            {tagsData.tags.custom.map((tag) => (
+              <span
+                key={tag.id}
+                className="paper-pill inline-flex items-center gap-2 px-3 py-1.5 text-sm"
               >
-                {tag}
+                <span>#{tag.value}</span>
+                <button
+                  type="button"
+                  onClick={() => handleDeleteTag(tag.id, 'tag')}
+                  aria-label={`删除标签 ${tag.value}`}
+                  className="text-[var(--paper-text-muted)] hover:text-[var(--paper-danger)] cursor-pointer"
+                >
+                  ×
+                </button>
               </span>
             ))}
           </div>
-        </div> */}
-
-        {/* 自定义标签 */}
-        <div>
-          <h4 className="text-md font-medium text-gray-800 dark:text-gray-200 mb-3">自定义标签</h4>
-          {tagsData?.tags.custom.length ? (
-            <div className="flex flex-wrap gap-2">
-              {tagsData.tags.custom.map((tag) => (
-                <span 
-                  key={tag.id}
-                  className="inline-flex items-center px-3 py-1 rounded-full text-sm bg-blue-100 dark:bg-blue-900/20 text-blue-800 dark:text-blue-300"
-                >
-                  {tag.value}
-                  <button
-                    onClick={() => handleDeleteTag(tag.id, 'tag')}
-                    className="ml-2 text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-200"
-                  >
-                    ×
-                  </button>
-                </span>
-              ))}
-            </div>
-          ) : (
-            <p className="text-gray-500 dark:text-gray-400">暂无自定义标签</p>
-          )}
-        </div>
+        ) : (
+          <p className="text-sm text-[var(--paper-text-muted)]">暂无自定义标签</p>
+        )}
       </div>
     </div>
   )
 
-  // 心情Tab
   const renderMoodTab = () => (
-    <div>
-      <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">心情管理</h3>
-      
-      {/* 添加新心情 */}
-      <div className="mb-6 space-y-3">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+    <div className="space-y-6">
+      <div className="space-y-3">
+        <h3 className="text-base font-bold paper-heading text-[var(--paper-text)]">添加新心情</h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <input
             type="text"
             value={newMood.label}
-            onChange={(e) => setNewMood({...newMood, label: e.target.value})}
+            onChange={(e) => setNewMood({ ...newMood, label: e.target.value })}
             placeholder="心情名称 (如: 兴奋)"
-            className="border border-gray-300 dark:border-gray-600 rounded-md px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+            className="paper-input px-3.5 py-2 text-sm"
           />
           <input
             type="text"
             value={newMood.icon}
-            onChange={(e) => setNewMood({...newMood, icon: e.target.value})}
-            placeholder="图标 (如: 🤩)"
-            className="border border-gray-300 dark:border-gray-600 rounded-md px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+            onChange={(e) => setNewMood({ ...newMood, icon: e.target.value })}
+            placeholder="Emoji 图标 (如: 🤩)"
+            className="paper-input px-3.5 py-2 text-sm"
           />
         </div>
-        <div>
-          <button
-            onClick={handleAddMood}
-            disabled={isSubmitting || !newMood.label.trim()}
-            className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            添加心情
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={handleAddMood}
+          disabled={isSubmitting || !newMood.label.trim()}
+          className="paper-btn-primary px-4 py-2 text-sm cursor-pointer"
+        >
+          添加心情
+        </button>
       </div>
 
-      <div className="space-y-6">
-        {/* 系统预设心情 */}
-        {/* <div>
-          <h4 className="text-md font-medium text-gray-800 dark:text-gray-200 mb-3">系统预设心情</h4>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
-            {tagsData?.moods.default.map((mood) => (
-              <span 
-                key={mood.value}
-                className="inline-flex items-center px-3 py-2 rounded-md text-sm bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200"
+      <div>
+        <h4 className="text-xs font-medium text-[var(--paper-text-secondary)] mb-3">
+          已有心情（{tagsData?.moods.custom.length || 0}）
+        </h4>
+        {tagsData?.moods.custom.length ? (
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            {tagsData.moods.custom.map((mood) => (
+              <div
+                key={mood.id}
+                className="paper-subtle flex items-center justify-between px-3.5 py-2.5 text-sm"
               >
-                {mood.label}
-              </span>
+                <span className="inline-flex items-center gap-1.5 text-[var(--paper-text)]">
+                  <span>{mood.icon}</span>
+                  <span>{mood.label || mood.value}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleDeleteTag(mood.id, 'mood')}
+                  aria-label={`删除心情 ${mood.label || mood.value}`}
+                  className="text-[var(--paper-text-muted)] hover:text-[var(--paper-danger)] cursor-pointer"
+                >
+                  ×
+                </button>
+              </div>
             ))}
           </div>
-        </div> */}
-
-        {/* 自定义心情 */}
-        <div>
-          <h4 className="text-md font-medium text-gray-800 dark:text-gray-200 mb-3">自定义心情</h4>
-          {tagsData?.moods.custom.length ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
-              {tagsData.moods.custom.map((mood) => (
-                <div 
-                  key={mood.id}
-                  className="inline-flex items-center justify-between px-3 py-2 rounded-md text-sm bg-blue-100 dark:bg-blue-900/20 text-blue-800 dark:text-blue-300"
-                >
-                  <span>{mood.icon} {mood.label}</span>
-                  <button
-                    onClick={() => handleDeleteTag(mood.id, 'mood')}
-                    className="ml-2 text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-200"
-                  >
-                    ×
-                  </button>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="text-gray-500 dark:text-gray-400">暂无自定义心情</p>
-          )}
-        </div>
+        ) : (
+          <p className="text-sm text-[var(--paper-text-muted)]">暂无自定义心情</p>
+        )}
       </div>
     </div>
   )
 
-  // 天气Tab
   const renderWeatherTab = () => (
-    <div>
-      <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">天气管理</h3>
-      
-      {/* 添加新天气 */}
-      <div className="mb-6 space-y-3">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+    <div className="space-y-6">
+      <div className="space-y-3">
+        <h3 className="text-base font-bold paper-heading text-[var(--paper-text)]">添加新天气</h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <input
             type="text"
             value={newWeather.label}
-            onChange={(e) => setNewWeather({...newWeather, label: e.target.value})}
+            onChange={(e) => setNewWeather({ ...newWeather, label: e.target.value })}
             placeholder="天气名称 (如: 雾天)"
-            className="border border-gray-300 dark:border-gray-600 rounded-md px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+            className="paper-input px-3.5 py-2 text-sm"
           />
           <input
             type="text"
             value={newWeather.icon}
-            onChange={(e) => setNewWeather({...newWeather, icon: e.target.value})}
-            placeholder="图标 (如: 🌫️)"
-            className="border border-gray-300 dark:border-gray-600 rounded-md px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+            onChange={(e) => setNewWeather({ ...newWeather, icon: e.target.value })}
+            placeholder="Emoji 图标 (如: 🌫️)"
+            className="paper-input px-3.5 py-2 text-sm"
           />
         </div>
-        <div>
-          <button
-            onClick={handleAddWeather}
-            disabled={isSubmitting || !newWeather.label.trim()}
-            className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            添加天气
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={handleAddWeather}
+          disabled={isSubmitting || !newWeather.label.trim()}
+          className="paper-btn-primary px-4 py-2 text-sm cursor-pointer"
+        >
+          添加天气
+        </button>
       </div>
 
-      <div className="space-y-6">
-        {/* 系统预设天气 */}
-        {/* <div>
-          <h4 className="text-md font-medium text-gray-800 dark:text-gray-200 mb-3">系统预设天气</h4>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
-            {tagsData?.weathers.default.map((weather) => (
-              <span 
-                key={weather.value}
-                className="inline-flex items-center px-3 py-2 rounded-md text-sm bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200"
+      <div>
+        <h4 className="text-xs font-medium text-[var(--paper-text-secondary)] mb-3">
+          已有天气（{tagsData?.weathers.custom.length || 0}）
+        </h4>
+        {tagsData?.weathers.custom.length ? (
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            {tagsData.weathers.custom.map((weather) => (
+              <div
+                key={weather.id}
+                className="paper-subtle flex items-center justify-between px-3.5 py-2.5 text-sm"
               >
-                {weather.label}
-              </span>
+                <span className="inline-flex items-center gap-1.5 text-[var(--paper-text)]">
+                  <span>{weather.icon}</span>
+                  <span>{weather.label || weather.value}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleDeleteTag(weather.id, 'weather')}
+                  aria-label={`删除天气 ${weather.label || weather.value}`}
+                  className="text-[var(--paper-text-muted)] hover:text-[var(--paper-danger)] cursor-pointer"
+                >
+                  ×
+                </button>
+              </div>
             ))}
           </div>
-        </div> */}
-
-        {/* 自定义天气 */}
-        <div>
-          <h4 className="text-md font-medium text-gray-800 dark:text-gray-200 mb-3">自定义天气</h4>
-          {tagsData?.weathers.custom.length ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
-              {tagsData.weathers.custom.map((weather) => (
-                <div 
-                  key={weather.id}
-                  className="inline-flex items-center justify-between px-3 py-2 rounded-md text-sm bg-blue-100 dark:bg-blue-900/20 text-blue-800 dark:text-blue-300"
-                >
-                  <span>{weather.icon} {weather.label}</span>
-                  <button
-                    onClick={() => handleDeleteTag(weather.id, 'weather')}
-                    className="ml-2 text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-200"
-                  >
-                    ×
-                  </button>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="text-gray-500 dark:text-gray-400">暂无自定义天气</p>
-          )}
-        </div>
+        ) : (
+          <p className="text-sm text-[var(--paper-text-muted)]">暂无自定义天气</p>
+        )}
       </div>
     </div>
   )
 
   if (!session) {
     return (
-      <div className="min-h-screen py-8 px-4">
-        <div className="max-w-3xl mx-auto">
-          <div className="text-center py-10">
-            <p className="text-gray-600 dark:text-gray-400">请登录后查看此页面</p>
-          </div>
-        </div>
+      <div className="max-w-3xl mx-auto py-12 text-center text-sm text-[var(--paper-text-muted)]">
+        请登录后查看此页面
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen py-8 px-4">
-      <div className="max-w-3xl mx-auto">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">标签管理</h1>
-        
-        {loading ? (
-          <div className="text-center py-10">
-            <p className="text-gray-600 dark:text-gray-400">加载中...</p>
-          </div>
-        ) : (
-          <>
-            {/* 标签类型选择器 */}
-            <div className="flex border-b border-gray-200 dark:border-gray-700 mb-6">
-              <button
-                className={`px-4 py-2 font-medium text-sm ${
-                  activeTab === 'tag'
-                    ? 'text-blue-600 dark:text-blue-400 border-b-2 border-blue-600 dark:border-blue-400'
-                    : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
-                }`}
-                onClick={() => setActiveTab('tag')}
-              >
-                标签
-              </button>
-              <button
-                className={`px-4 py-2 font-medium text-sm ${
-                  activeTab === 'mood'
-                    ? 'text-blue-600 dark:text-blue-400 border-b-2 border-blue-600 dark:border-blue-400'
-                    : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
-                }`}
-                onClick={() => setActiveTab('mood')}
-              >
-                心情
-              </button>
-              <button
-                className={`px-4 py-2 font-medium text-sm ${
-                  activeTab === 'weather'
-                    ? 'text-blue-600 dark:text-blue-400 border-b-2 border-blue-600 dark:border-blue-400'
-                    : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
-                }`}
-                onClick={() => setActiveTab('weather')}
-              >
-                天气
-              </button>
-            </div>
-
-            {/* 内容区域 */}
-            <div className="bg-warm-gray dark:bg-gray-800 rounded-lg shadow-sm p-6 border border-gray-200 dark:border-gray-700">
-              {activeTab === 'tag' && renderTagsTab()}
-              {activeTab === 'mood' && renderMoodTab()}
-              {activeTab === 'weather' && renderWeatherTab()}
-            </div>
-          </>
-        )}
+    <div className="max-w-3xl mx-auto space-y-6">
+      <div className="pb-4 border-b border-[var(--paper-border)]">
+        <h1 className="text-2xl sm:text-3xl font-bold paper-heading text-[var(--paper-text)]">
+          标签管理
+        </h1>
+        <p className="text-sm text-[var(--paper-text-secondary)] mt-1">
+          自定义你的日记标签、心情表情与天气图标
+        </p>
       </div>
+
+      {loading ? (
+        <div className="text-center py-12 text-sm text-[var(--paper-text-muted)]">加载中...</div>
+      ) : (
+        <>
+          <div className="inline-flex items-center p-1 rounded-xl bg-[var(--paper-surface-alt)] border border-[var(--paper-border)]">
+            {[
+              { id: 'tag' as const, label: '标签' },
+              { id: 'mood' as const, label: '心情' },
+              { id: 'weather' as const, label: '天气' },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
+                  activeTab === tab.id
+                    ? 'bg-[var(--paper-surface)] text-[var(--paper-accent)] shadow-[var(--paper-shadow-sm)]'
+                    : 'text-[var(--paper-text-secondary)] hover:text-[var(--paper-text)]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="paper-card p-5 sm:p-6">
+            {activeTab === 'tag' && renderTagsTab()}
+            {activeTab === 'mood' && renderMoodTab()}
+            {activeTab === 'weather' && renderWeatherTab()}
+          </div>
+        </>
+      )}
     </div>
   )
-} 
+}

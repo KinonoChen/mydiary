@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import ThemeToggle from '@/components/ui/ThemeToggle'
 
 export default function SignUpPage() {
   const [formData, setFormData] = useState({
@@ -10,16 +11,16 @@ export default function SignUpPage() {
     email: '',
     password: '',
     confirmPassword: '',
-    inviteCode: ''
+    inviteCode: '',
   })
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
   const router = useRouter()
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      [e.target.name]: e.target.value
+      [e.target.name]: e.target.value,
     }))
   }
 
@@ -28,7 +29,6 @@ export default function SignUpPage() {
     setIsLoading(true)
     setError('')
 
-    // 验证密码
     if (formData.password !== formData.confirmPassword) {
       setError('两次输入的密码不一致')
       setIsLoading(false)
@@ -44,9 +44,7 @@ export default function SignUpPage() {
     try {
       const response = await fetch('/api/auth/register', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           username: formData.username,
           email: formData.email,
@@ -61,145 +59,138 @@ export default function SignUpPage() {
         throw new Error(data.message || '注册失败')
       }
 
-      // 注册成功，跳转到登录页
       router.push('/auth/signin?message=注册成功，请登录')
-    } catch (error) {
-      setError(error instanceof Error ? error.message : '注册失败，请重试')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '注册失败，请重试')
     } finally {
       setIsLoading(false)
     }
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-warm-gray dark:bg-gray-900 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-8">
-        <div>
-          <div className="flex justify-center">
-            <div className="w-16 h-16 bg-blue-600 rounded-full flex items-center justify-center">
-              <span className="text-2xl text-white">📔</span>
-            </div>
+    <div className="min-h-screen flex items-center justify-center bg-[var(--paper-bg)] py-10 px-4 sm:px-6 relative">
+      <div className="fixed top-4 right-4">
+        <ThemeToggle />
+      </div>
+
+      <div className="paper-card max-w-md w-full p-7 sm:p-9 space-y-6">
+        <div className="text-center space-y-2.5">
+          <div className="w-12 h-12 rounded-xl bg-[var(--paper-accent)] text-[var(--paper-accent-fg)] flex items-center justify-center mx-auto text-xl font-bold paper-heading shadow-sm">
+            墨
           </div>
-          <h2 className="mt-6 text-center text-3xl font-bold text-gray-900 dark:text-white">
+          <h2 className="text-2xl font-bold paper-heading text-[var(--paper-text)]">
             创建 MyDiary 账号
           </h2>
-          <p className="mt-2 text-center text-sm text-gray-600 dark:text-gray-400">
+          <p className="text-sm text-[var(--paper-text-secondary)]">
             开始记录你的美好时光
           </p>
-          <div className="mt-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-md p-3">
-            <div className="text-sm text-blue-700 dark:text-blue-300 text-center">
-              🎯 灰度测试期间，需要邀请码才能注册
-            </div>
+          <div className="paper-subtle px-3 py-2 text-xs text-[var(--paper-text-secondary)]">
+            灰度测试期间，需要邀请码才能注册
           </div>
         </div>
-        
-        <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
-          <div className="space-y-4">
-            <div>
-              <label htmlFor="inviteCode" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                邀请码 <span className="text-red-500">*</span>
-              </label>
-              <input
-                id="inviteCode"
-                name="inviteCode"
-                type="text"
-                required
-                value={formData.inviteCode}
-                onChange={handleChange}
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-warm-gray dark:bg-gray-700 text-gray-900 dark:text-white"
-                placeholder="输入邀请码"
-              />
-            </div>
 
-            <div>
-              <label htmlFor="username" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                用户名
-              </label>
-              <input
-                id="username"
-                name="username"
-                type="text"
-                required
-                value={formData.username}
-                onChange={handleChange}
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-warm-gray dark:bg-gray-700 text-gray-900 dark:text-white"
-                placeholder="输入用户名"
-              />
-            </div>
+        <form className="space-y-4" onSubmit={handleSubmit}>
+          <div>
+            <label htmlFor="inviteCode" className="block text-xs font-medium text-[var(--paper-text-secondary)] mb-1.5">
+              邀请码 <span className="text-[var(--paper-danger)]">*</span>
+            </label>
+            <input
+              id="inviteCode"
+              name="inviteCode"
+              type="text"
+              required
+              value={formData.inviteCode}
+              onChange={handleChange}
+              className="paper-input w-full px-3.5 py-2.5 text-sm"
+              placeholder="输入邀请码"
+            />
+          </div>
 
-            <div>
-              <label htmlFor="email" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                邮箱地址
-              </label>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                required
-                value={formData.email}
-                onChange={handleChange}
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-warm-gray dark:bg-gray-700 text-gray-900 dark:text-white"
-                placeholder="输入邮箱地址"
-              />
-            </div>
-            
-            <div>
-              <label htmlFor="password" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                密码
-              </label>
-              <input
-                id="password"
-                name="password"
-                type="password"
-                autoComplete="new-password"
-                required
-                value={formData.password}
-                onChange={handleChange}
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-warm-gray dark:bg-gray-700 text-gray-900 dark:text-white"
-                placeholder="输入密码（至少6位）"
-              />
-            </div>
+          <div>
+            <label htmlFor="username" className="block text-xs font-medium text-[var(--paper-text-secondary)] mb-1.5">
+              用户名
+            </label>
+            <input
+              id="username"
+              name="username"
+              type="text"
+              required
+              value={formData.username}
+              onChange={handleChange}
+              className="paper-input w-full px-3.5 py-2.5 text-sm"
+              placeholder="输入用户名"
+            />
+          </div>
 
-            <div>
-              <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                确认密码
-              </label>
-              <input
-                id="confirmPassword"
-                name="confirmPassword"
-                type="password"
-                autoComplete="new-password"
-                required
-                value={formData.confirmPassword}
-                onChange={handleChange}
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-warm-gray dark:bg-gray-700 text-gray-900 dark:text-white"
-                placeholder="再次输入密码"
-              />
-            </div>
+          <div>
+            <label htmlFor="email" className="block text-xs font-medium text-[var(--paper-text-secondary)] mb-1.5">
+              邮箱地址
+            </label>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              required
+              value={formData.email}
+              onChange={handleChange}
+              className="paper-input w-full px-3.5 py-2.5 text-sm"
+              placeholder="输入邮箱地址"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="password" className="block text-xs font-medium text-[var(--paper-text-secondary)] mb-1.5">
+              密码
+            </label>
+            <input
+              id="password"
+              name="password"
+              type="password"
+              autoComplete="new-password"
+              required
+              value={formData.password}
+              onChange={handleChange}
+              className="paper-input w-full px-3.5 py-2.5 text-sm"
+              placeholder="输入密码（至少6位）"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="confirmPassword" className="block text-xs font-medium text-[var(--paper-text-secondary)] mb-1.5">
+              确认密码
+            </label>
+            <input
+              id="confirmPassword"
+              name="confirmPassword"
+              type="password"
+              autoComplete="new-password"
+              required
+              value={formData.confirmPassword}
+              onChange={handleChange}
+              className="paper-input w-full px-3.5 py-2.5 text-sm"
+              placeholder="再次输入密码"
+            />
           </div>
 
           {error && (
-            <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-md p-3">
-              <div className="text-sm text-red-600 dark:text-red-400">
-                {error}
-              </div>
+            <div role="alert" className="paper-alert-error px-3.5 py-2.5 text-xs">
+              {error}
             </div>
           )}
 
-          <div>
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {isLoading ? '注册中...' : '注册'}
-            </button>
-          </div>
+          <button
+            type="submit"
+            disabled={isLoading}
+            className="paper-btn-primary w-full py-2.5 px-4 text-sm cursor-pointer"
+          >
+            {isLoading ? '注册中...' : '注册'}
+          </button>
 
-          <div className="text-center">
-            <span className="text-sm text-gray-600 dark:text-gray-400">
+          <div className="text-center pt-2 border-t border-[var(--paper-border)]">
+            <span className="text-xs text-[var(--paper-text-secondary)]">
               已有账号？{' '}
-              <Link href="/auth/signin" className="font-medium text-blue-600 hover:text-blue-500 dark:text-blue-400 dark:hover:text-blue-300">
+              <Link href="/auth/signin" className="font-medium text-[var(--paper-accent)] hover:underline">
                 立即登录
               </Link>
             </span>
@@ -208,4 +199,4 @@ export default function SignUpPage() {
       </div>
     </div>
   )
-} 
+}

@@ -2,6 +2,17 @@ import { decryptTitle, decryptContent } from '@/lib/diary-crypto.mjs'
 import { NextRequest, NextResponse } from 'next/server'
 import { getUnlockedSession } from '@/lib/unlocked-session'
 import { prisma } from '@/lib/prisma'
+import { isMobileExport } from '@/lib/diary-export'
+
+function checkExport(request: NextRequest) {
+  const mobile = isMobileExport(
+    request.headers.get('user-agent') || '',
+    request.headers.get('sec-ch-ua-mobile') === '?1'
+  )
+  if (mobile) {
+    return NextResponse.json({ error: '请使用电脑端导出日记。' }, { status: 403 })
+  }
+}
 
 // POST /api/diaries/batch - 批量操作日记
 export async function POST(request: NextRequest) {
@@ -14,6 +25,10 @@ export async function POST(request: NextRequest) {
 
     const body = await request.json()
     const { action, diaryIds } = body
+    if (action === 'export') {
+      const denied = checkExport(request)
+      if (denied) return denied
+    }
 
     if (!action || !Array.isArray(diaryIds) || diaryIds.length === 0) {
       return NextResponse.json(
@@ -118,7 +133,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-// GET /api/diaries/batch/export-all - 导出所有日记
+// GET /api/diaries/batch - 导出所有日记
 export async function GET(request: NextRequest) {
   try {
     const session = await getUnlockedSession()
@@ -127,6 +142,8 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
+    const denied = checkExport(request)
+    if (denied) return denied
     const { searchParams } = new URL(request.url)
     const format = searchParams.get('format') || 'json'
 

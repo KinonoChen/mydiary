@@ -106,6 +106,19 @@ async function run() {
     assert.equal((await (await owner.get(api + '/' + diary.id)).json()).title, 'New')
     assert.notEqual(raw.content, (await dbEntry()).content)
     assert.equal((await (await owner.get(api + '/' + diary.id)).json()).content, changed)
+    for (const headers of [
+      { 'user-agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)' },
+      { 'user-agent': 'Mozilla/5.0 (Linux; Android 14) Chrome/125 Mobile Safari/537.36' },
+      { 'sec-ch-ua-mobile': '?1' }
+    ]) {
+      for (const format of ['csv', 'json']) {
+        assert.equal((await owner.get(api + '/batch?format=' + format, { headers })).status(), 403)
+      }
+      assert.equal((await owner.post(api + '/batch', {
+        headers, data: { action: 'export', diaryIds: [diary.id] }
+      })).status(), 403)
+    }
+    console.log('PASS mobile JSON, CSV and selected diary exports denied')
     const exported = await (await owner.get(api + '/batch')).json()
     assert.equal(exported.data.find(row => row.id === diary.id).title, 'New')
     assert.equal(exported.data.find(row => row.id === diary.id).content, changed)
@@ -178,6 +191,7 @@ async function run() {
         }
         const page = await login()
         await page.waitForURL('**/dashboard')
+        await require('./ui-regression.cjs')(page, prisma, user.id, diary.id)
         await page.goto(baseURL + '/settings')
         await page.getByRole('button', { name: '绑定 Google Authenticator' }).click()
         await page.getByLabel('当前密码').fill(password)
@@ -218,6 +232,7 @@ async function run() {
         locked.setDefaultTimeout(10000)
         await locked.goto(baseURL + '/diary')
         await locked.getByText('解锁 MyDiary').waitFor()
+        assert.equal((await restart.request.post('/api/diaries/timeline', { data: { query: '' } })).status(), 401)
         for (const path of ['/api/diaries', '/api/diaries/search', '/api/diaries/batch', '/api/security/diaries', '/api/tags', endpoint]) {
           assert.equal((await restart.request.get(path)).status(), 401)
         }

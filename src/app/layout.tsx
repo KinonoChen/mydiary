@@ -27,18 +27,33 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
+const themeInitScript = `try{var t=localStorage.getItem('mydiary-theme');if(t==='dark'||t==='light'){document.documentElement.dataset.theme=t;}}catch(e){}`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="zh-CN" className="h-full">
+    <html lang="zh-CN" className="h-full" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased h-full`}
+        className={`${geistSans.variable} ${geistMono.variable} antialiased min-h-full bg-[var(--paper-bg)] text-[var(--paper-text)]`}
       >
         <AuthProvider>
-          <Toaster position="top-right" />
+          <Toaster
+            position="top-right"
+            toastOptions={{
+              style: {
+                background: 'var(--paper-surface)',
+                color: 'var(--paper-text)',
+                border: '1px solid var(--paper-border)',
+                boxShadow: 'var(--paper-shadow)',
+              },
+            }}
+          />
           <MainLayout>
             {children}
           </MainLayout>

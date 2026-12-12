@@ -1,24 +1,36 @@
 'use client'
 
+import { useEncryptionStatus } from '@/components/providers/EncryptionStatus'
+import { isMobileExport } from '@/lib/diary-export'
 import { useEffect, useState } from 'react'
 
 export default function DiaryPrivacy() {
-  const [stats, setStats] = useState<{ encrypted: number; total: number }>()
+  const stats = useEncryptionStatus()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [canExport, setCanExport] = useState(false)
+
   useEffect(() => {
-    fetch('/api/security/diaries', { cache: 'no-store' }).then(async res => {
-      if (!res.ok) throw new Error()
-      setStats(await res.json())
-    }).catch(() => setError('无法读取加密状态，请刷新后重试。'))
+    const screen = window.matchMedia('(min-width: 64rem)')
+    const browser = navigator as Navigator & { userAgentData?: { mobile: boolean } }
+    const mobile = isMobileExport(browser.userAgent, !!browser.userAgentData?.mobile)
+    const update = () => setCanExport(screen.matches && !mobile)
+    update()
+    screen.addEventListener('change', update)
+    return () => screen.removeEventListener('change', update)
   }, [])
 
   async function download() {
+    if (!canExport) return
     if (!window.confirm('文件将包含此账号全部日记的明文。请确认下载位置安全。')) return
     setBusy(true)
     setError('')
     try {
       const response = await fetch('/api/diaries/batch?format=json', { cache: 'no-store' })
+      if (response.status === 403) {
+        setError('请使用电脑端导出日记。')
+        return
+      }
       if (!response.ok) throw new Error()
       const url = URL.createObjectURL(await response.blob())
       const link = document.createElement('a')
@@ -34,18 +46,35 @@ export default function DiaryPrivacy() {
   }
 
   return (
-    <section className="rounded-lg border border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 p-6 shadow-sm space-y-3 text-sm">
-      <div className="flex justify-between items-center">
-        <h2 className="font-semibold text-lg">标题与正文加密</h2>
-        {stats && <span>已加密 {stats.encrypted} / {stats.total} 篇</span>}
+    <section className="paper-card p-6 space-y-3 text-sm text-[var(--paper-text)]">
+      <div className="flex flex-wrap justify-between items-center gap-2">
+        <h2 className="font-bold text-lg paper-heading">标题与正文加密</h2>
+        {stats === null && <span role="alert">无法读取加密状态</span>}
+        {stats && (
+          <span className="paper-badge-ok px-2.5 py-0.5 text-xs font-mono font-medium">
+            已加密 {stats.encrypted} / {stats.total} 篇
+          </span>
+        )}
       </div>
-      <p>新建或编辑保存时加密标题和正文。标签、心情、天气和日期仍以明文保存。</p>
-      {stats && stats.encrypted < stats.total &&
-        <p className="text-amber-700 dark:text-amber-300">还有 {stats.total - stats.encrypted} 篇旧日记未完全加密。阅读不会修改原文。</p>}
-      <button disabled={busy} onClick={download} className="text-blue-600 dark:text-blue-400 font-medium">
-        {busy ? '正在导出…' : '导出全部日记（明文 JSON）'}
-      </button>
-      {error && <p role="alert" className="text-red-600">{error}</p>}
+      <p className="text-[var(--paper-text-secondary)]">
+        新建或编辑保存时加密标题和正文。标签、心情、天气和日期仍以明文保存。
+      </p>
+      {stats && stats.encrypted < stats.total && (
+        <p className="text-xs text-[var(--paper-warn)]">
+          还有 {stats.total - stats.encrypted} 篇旧日记未完全加密。阅读不会修改原文。
+        </p>
+      )}
+      {canExport && (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={download}
+          className="paper-btn-secondary px-3.5 py-2 text-xs cursor-pointer"
+        >
+          {busy ? '正在导出…' : '导出全部日记（明文 JSON）'}
+        </button>
+      )}
+      {error && <p role="alert" className="text-xs text-[var(--paper-danger)]">{error}</p>}
     </section>
   )
 }
