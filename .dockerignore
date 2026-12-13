@@ -9,5 +9,4 @@ diary-backups
 **/*.db-*
 .browser-check-*
 AGENTS.md
-bakmd
 *.tsbuildinfo
