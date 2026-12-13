@@ -7,7 +7,7 @@ import Link from 'next/link'
 import DiaryCard from '@/components/diary/DiaryCard'
 import TimelineContainer from '@/components/timeline/TimelineContainer'
 import { formatDateTime, formatRelativeTime } from '@/lib/utils'
-import { ChevronDownIcon, ListIcon, PenIcon, TimelineIcon } from '@/components/ui/Icons'
+import { ChevronDownIcon, PenIcon } from '@/components/ui/Icons'
 
 interface Tag {
   id: string
@@ -34,11 +34,6 @@ interface PaginationData {
   total: number
   pages: number
 }
-
-const paginationButtonClass =
-  'inline-flex min-h-9 min-w-8 items-center justify-center rounded-lg border px-2 text-sm sm:min-w-9 sm:px-3 transition-colors cursor-pointer'
-const paginationInactiveClass =
-  'border-[var(--paper-border)] bg-[var(--paper-surface)] text-[var(--paper-text-secondary)] hover:bg-[var(--paper-surface-hover)] hover:border-[var(--paper-border-strong)] hover:text-[var(--paper-text)]'
 
 function getPageItems(page: number, totalPages: number) {
   if (totalPages <= 7) {
@@ -115,9 +110,7 @@ function DiaryPageContent() {
         setIsLoadingTags(true)
         const response = await fetch('/api/tags')
 
-        if (!response.ok) {
-          throw new Error('获取标签失败')
-        }
+        if (!response.ok) throw new Error('获取标签失败')
 
         const data = await response.json()
         setUserTags(data.tags.custom)
@@ -218,15 +211,11 @@ function DiaryPageContent() {
     if (!window.confirm('确定要删除这篇日记吗？此操作不可恢复。')) return
 
     try {
-      const response = await fetch(`/api/diaries/${id}`, {
-        method: 'DELETE',
-      })
-
+      const response = await fetch(`/api/diaries/${id}`, { method: 'DELETE' })
       if (!response.ok) {
         const data = await response.json()
         throw new Error(data.error || '删除失败')
       }
-
       window.dispatchEvent(new Event('mydiary:changed'))
       setListRefresh((previous) => previous + 1)
     } catch (err) {
@@ -258,19 +247,13 @@ function DiaryPageContent() {
     if (type === 'mood') {
       const customMood = userMoods.find((m) => m.value === value || m.label === value)
       if (customMood) {
-        return {
-          text: customMood.label || customMood.value,
-          icon: customMood.icon || '😐',
-        }
+        return { text: customMood.label || customMood.value, icon: customMood.icon || '😐' }
       }
       return { text: value, icon: '😐' }
     } else if (type === 'weather') {
       const customWeather = userWeathers.find((w) => w.value === value || w.label === value)
       if (customWeather) {
-        return {
-          text: customWeather.label || customWeather.value,
-          icon: customWeather.icon || '🌤️',
-        }
+        return { text: customWeather.label || customWeather.value, icon: customWeather.icon || '🌤️' }
       }
       return { text: value, icon: '🌤️' }
     } else {
@@ -287,63 +270,63 @@ function DiaryPageContent() {
   }
 
   return (
-    <div className="max-w-3xl mx-auto space-y-5">
-      {/* 标题与操作栏 */}
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-4 border-b border-[var(--paper-border)]">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold paper-heading text-[var(--paper-text)]">
-            我的日记
-          </h1>
-          <p className="text-xs paper-num text-[var(--paper-text-muted)] mt-1">
-            共 {pagination.total} 篇日记
-            {viewMode === 'list' && pagination.pages > 1 ? ` · 第 ${pagination.page} / ${pagination.pages} 页` : ''}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          {/* 视图切换：列表 / 时间线 */}
-          <div className="inline-flex items-center p-1 rounded-lg bg-[var(--paper-surface-alt)] border border-[var(--paper-border)]">
-            <button
-              type="button"
-              onClick={() => setViewMode('list')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
-                viewMode === 'list'
-                  ? 'bg-[var(--paper-surface)] text-[var(--paper-text)] shadow-[var(--paper-shadow-sm)]'
-                  : 'text-[var(--paper-text-secondary)] hover:text-[var(--paper-text)]'
-              }`}
-            >
-              <ListIcon className="w-3.5 h-3.5" />
-              <span>列表</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('timeline')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
-                viewMode === 'timeline'
-                  ? 'bg-[var(--paper-surface)] text-[var(--paper-text)] shadow-[var(--paper-shadow-sm)]'
-                  : 'text-[var(--paper-text-secondary)] hover:text-[var(--paper-text)]'
-              }`}
-            >
-              <TimelineIcon className="w-3.5 h-3.5" />
-              <span>时间线</span>
-            </button>
+    <div className="max-w-[760px] mx-auto space-y-6">
+      {/* 素笺头部 + 无框简洁单行筛选（沿用老版 排序 + 标签 下拉） */}
+      <div className="space-y-4 pb-5 border-b border-[var(--paper-border)]">
+        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-bold paper-heading text-[var(--paper-text)]">
+              我的日记
+            </h1>
+            <p className="text-xs paper-num text-[var(--paper-text-muted)] mt-1">
+              共 {pagination.total} 篇日记
+              {viewMode === 'list' && pagination.pages > 1
+                ? ` · 第 ${pagination.page} / ${pagination.pages} 页`
+                : ''}
+            </p>
           </div>
 
-          <Link
-            href="/diary/new"
-            className="paper-btn-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm"
-          >
-            <PenIcon className="w-3.5 h-3.5" />
-            <span>写新日记</span>
-          </Link>
-        </div>
-      </div>
+          <div className="flex items-center gap-5">
+            {/* 极简文字切换：列表 / 时间线 */}
+            <div className="flex items-center gap-4 text-sm">
+              <button
+                type="button"
+                onClick={() => setViewMode('list')}
+                className={`pb-0.5 transition-colors cursor-pointer ${
+                  viewMode === 'list'
+                    ? 'text-[var(--paper-text)] font-medium border-b-2 border-[var(--paper-accent)]'
+                    : 'text-[var(--paper-text-muted)] hover:text-[var(--paper-text)]'
+                }`}
+              >
+                列表
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('timeline')}
+                className={`pb-0.5 transition-colors cursor-pointer ${
+                  viewMode === 'timeline'
+                    ? 'text-[var(--paper-text)] font-medium border-b-2 border-[var(--paper-accent)]'
+                    : 'text-[var(--paper-text-muted)] hover:text-[var(--paper-text)]'
+                }`}
+              >
+                时间线
+              </button>
+            </div>
 
-      {/* 筛选器：沿用简洁单行设计 */}
-      <div className="paper-card px-4 py-3">
-        <div className="flex flex-wrap gap-4 items-center">
-          <div className="flex items-center gap-2">
-            <label htmlFor="diary-sort" className="text-sm font-medium text-[var(--paper-text-secondary)]">
+            <Link
+              href="/diary/new"
+              className="paper-btn-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm"
+            >
+              <PenIcon className="w-3.5 h-3.5" />
+              <span>写日记</span>
+            </Link>
+          </div>
+        </div>
+
+        {/* 简洁单行筛选（无多余外框，仅细下划线） */}
+        <div className="flex flex-wrap items-center gap-6 text-sm text-[var(--paper-text-secondary)]">
+          <div className="flex items-center gap-1.5">
+            <label htmlFor="diary-sort" className="text-xs text-[var(--paper-text-muted)]">
               排序：
             </label>
             <div className="relative">
@@ -351,18 +334,18 @@ function DiaryPageContent() {
                 id="diary-sort"
                 value={sortBy}
                 onChange={(e) => handleFilterChange('sortBy', e.target.value)}
-                className="paper-input appearance-none pl-3 pr-8 py-1.5 text-sm cursor-pointer"
+                className="paper-underline-input appearance-none pr-6 py-1 text-sm cursor-pointer bg-[var(--paper-bg)]"
               >
                 <option value="newest">最新创建</option>
                 <option value="oldest">最早创建</option>
                 <option value="updated">最近更新</option>
               </select>
-              <ChevronDownIcon className="w-3.5 h-3.5 text-[var(--paper-text-muted)] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
+              <ChevronDownIcon className="w-3.5 h-3.5 text-[var(--paper-text-muted)] pointer-events-none absolute right-0.5 top-1/2 -translate-y-1/2" />
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <label htmlFor="diary-tag-filter" className="text-sm font-medium text-[var(--paper-text-secondary)]">
+          <div className="flex items-center gap-1.5">
+            <label htmlFor="diary-tag-filter" className="text-xs text-[var(--paper-text-muted)]">
               标签：
             </label>
             <div className="relative">
@@ -370,7 +353,7 @@ function DiaryPageContent() {
                 id="diary-tag-filter"
                 value={selectedTag}
                 onChange={(e) => handleFilterChange('tag', e.target.value)}
-                className="paper-input appearance-none pl-3 pr-8 py-1.5 text-sm cursor-pointer"
+                className="paper-underline-input appearance-none pr-6 py-1 text-sm cursor-pointer bg-[var(--paper-bg)]"
               >
                 <option value="">全部标签</option>
                 {isLoadingTags ? (
@@ -383,13 +366,13 @@ function DiaryPageContent() {
                   ))
                 )}
               </select>
-              <ChevronDownIcon className="w-3.5 h-3.5 text-[var(--paper-text-muted)] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
+              <ChevronDownIcon className="w-3.5 h-3.5 text-[var(--paper-text-muted)] pointer-events-none absolute right-0.5 top-1/2 -translate-y-1/2" />
             </div>
           </div>
         </div>
       </div>
 
-      {/* 日记内容区域 */}
+      {/* 日记列表或时间线 */}
       {error ? (
         <div className="paper-alert-error p-4 text-sm">{error}</div>
       ) : viewMode === 'timeline' ? (
@@ -402,12 +385,12 @@ function DiaryPageContent() {
           onLoadMore={() => fetchTimelineDiaries(timelinePage + 1)}
         />
       ) : isLoading ? (
-        <div className="flex justify-center py-12">
+        <div className="flex justify-center py-14">
           <p className="text-sm text-[var(--paper-text-muted)]">加载中...</p>
         </div>
       ) : diaries.length === 0 ? (
-        <div className="paper-card text-center py-12 px-4">
-          <p className="text-sm text-[var(--paper-text-muted)] mb-4">还没有符合条件的日记</p>
+        <div className="text-center py-14 space-y-4">
+          <p className="text-sm text-[var(--paper-text-muted)]">还没有符合条件的日记</p>
           <button
             type="button"
             onClick={() => router.push('/diary/new')}
@@ -417,34 +400,37 @@ function DiaryPageContent() {
           </button>
         </div>
       ) : (
-        <div className="space-y-4">
-          {diaries.map((diary) => (
-            <DiaryCard
-              key={diary.id}
-              diary={diary}
-              onEdit={() => handleEdit(diary.id)}
-              onDelete={() => handleDelete(diary.id)}
-              formatRelativeTime={formatRelativeTime}
-              formatDateTime={formatDateTime}
-              getTagDisplay={getTagDisplay}
-            />
-          ))}
+        <div>
+          <div className="divide-y divide-[var(--paper-border)]">
+            {diaries.map((diary) => (
+              <DiaryCard
+                key={diary.id}
+                diary={diary}
+                onEdit={() => handleEdit(diary.id)}
+                onDelete={() => handleDelete(diary.id)}
+                formatRelativeTime={formatRelativeTime}
+                formatDateTime={formatDateTime}
+                getTagDisplay={getTagDisplay}
+              />
+            ))}
+          </div>
 
           {pagination.pages > 1 && (
             <nav
               aria-label="日记列表分页"
-              className="flex flex-wrap items-center justify-center gap-1.5 pt-3"
+              className="flex flex-wrap items-center justify-center gap-1.5 pt-8 mt-4 border-t border-[var(--paper-border)] text-sm"
             >
               <button
                 type="button"
                 aria-label="上一页"
                 onClick={() => handlePageChange(pagination.page - 1)}
                 disabled={pagination.page === 1}
-                className={`${paginationButtonClass} ${paginationInactiveClass} disabled:cursor-not-allowed disabled:opacity-45`}
+                className="px-2.5 h-8 rounded-full text-[var(--paper-text-secondary)] hover:bg-[var(--paper-surface-hover)] hover:text-[var(--paper-text)] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
               >
                 <span aria-hidden="true" className="sm:hidden">‹</span>
                 <span className="hidden sm:inline">上一页</span>
               </button>
+
               {getPageItems(pagination.page, pagination.pages).map((item) =>
                 typeof item === 'number' ? (
                   <button
@@ -453,32 +439,34 @@ function DiaryPageContent() {
                     aria-label={`第 ${item} 页`}
                     aria-current={item === pagination.page ? 'page' : undefined}
                     onClick={() => handlePageChange(item)}
-                    className={`${paginationButtonClass} paper-num ${
+                    className={`min-w-8 h-8 px-1.5 rounded-full paper-num inline-flex items-center justify-center transition-colors cursor-pointer ${
                       item === pagination.page
-                        ? 'border-[var(--paper-accent)] bg-[var(--paper-accent)] text-[var(--paper-accent-fg)] font-semibold'
-                        : paginationInactiveClass
+                        ? 'border border-[var(--paper-accent)] text-[var(--paper-accent)] font-semibold'
+                        : 'text-[var(--paper-text-secondary)] hover:bg-[var(--paper-surface-hover)] hover:text-[var(--paper-text)]'
                     }`}
                   >
                     {item}
                   </button>
                 ) : (
-                  <span key={item} aria-hidden="true" className="px-1 text-sm text-[var(--paper-text-muted)]">
+                  <span key={item} aria-hidden="true" className="px-1 text-[var(--paper-text-muted)]">
                     …
                   </span>
                 )
               )}
+
               <button
                 type="button"
                 aria-label="下一页"
                 onClick={() => handlePageChange(pagination.page + 1)}
                 disabled={pagination.page === pagination.pages}
-                className={`${paginationButtonClass} ${paginationInactiveClass} disabled:cursor-not-allowed disabled:opacity-45`}
+                className="px-2.5 h-8 rounded-full text-[var(--paper-text-secondary)] hover:bg-[var(--paper-surface-hover)] hover:text-[var(--paper-text)] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
               >
                 <span aria-hidden="true" className="sm:hidden">›</span>
                 <span className="hidden sm:inline">下一页</span>
               </button>
+
               <form
-                className="flex items-center gap-1.5 sm:ml-1"
+                className="flex items-center gap-1.5 sm:ml-2 pl-2 border-l border-[var(--paper-border)]"
                 onSubmit={(event) => {
                   event.preventDefault()
                   const formData = new FormData(event.currentTarget)
@@ -495,11 +483,11 @@ function DiaryPageContent() {
                   max={pagination.pages}
                   step={1}
                   required
-                  className="paper-input h-9 w-16 px-2 text-sm font-mono tabular-nums"
+                  className="paper-underline-input w-12 h-8 text-center text-sm paper-num"
                 />
                 <button
                   type="submit"
-                  className={`${paginationButtonClass} ${paginationInactiveClass} whitespace-nowrap`}
+                  className="px-2.5 h-8 rounded-full text-xs text-[var(--paper-text-secondary)] hover:bg-[var(--paper-surface-hover)] hover:text-[var(--paper-text)] transition-colors whitespace-nowrap cursor-pointer"
                 >
                   跳转
                 </button>

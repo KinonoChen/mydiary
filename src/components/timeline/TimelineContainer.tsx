@@ -80,7 +80,7 @@ export default function TimelineContainer({
 
   if (diaries.length === 0 && !isLoading) {
     return (
-      <div className="paper-card flex flex-col items-center justify-center py-14 px-4 text-center">
+      <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
         <h3 className="text-base font-bold paper-heading text-[var(--paper-text)] mb-1.5">
           还没有日记
         </h3>
@@ -93,7 +93,7 @@ export default function TimelineContainer({
 
   return (
     <div className="relative">
-      <div className="space-y-8">
+      <div className="space-y-10">
         {groupedDiaries.map(({ month, diaries: monthDiaries }, index) => (
           <TimelineMonth
             key={month}
@@ -108,7 +108,7 @@ export default function TimelineContainer({
       </div>
 
       {isLoading && (
-        <div className="flex justify-center py-8">
+        <div className="flex justify-center py-10">
           <div className="flex items-center gap-2 text-sm text-[var(--paper-text-muted)]">
             <svg className="animate-spin h-4 w-4 text-[var(--paper-accent)]" fill="none" viewBox="0 0 24 24">
               <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
@@ -120,14 +120,16 @@ export default function TimelineContainer({
       )}
 
       {hasMore && !isLoading && onLoadMore && (
-        <div className="py-5 text-center">
-          <button type="button" onClick={onLoadMore} className="paper-btn-secondary px-4 py-2">加载更多</button>
+        <div className="py-6 text-center">
+          <button type="button" onClick={onLoadMore} className="paper-btn-secondary px-5 py-2 text-sm cursor-pointer">
+            加载更多
+          </button>
         </div>
       )}
 
       {!hasMore && diaries.length > 0 && !isLoading && (
-        <div className="text-center py-6">
-          <div className="text-xs font-mono text-[var(--paper-text-muted)]">
+        <div className="text-center pt-8 pb-4">
+          <div className="text-xs paper-num text-[var(--paper-text-muted)]">
             已显示全部 {diaries.length} 篇日记
           </div>
         </div>

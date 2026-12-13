@@ -47,9 +47,10 @@ export default function RootLayout({
             position="top-right"
             toastOptions={{
               style: {
-                background: 'var(--paper-surface)',
+                background: 'var(--paper-surface-elevated)',
                 color: 'var(--paper-text)',
                 border: '1px solid var(--paper-border)',
+                borderRadius: '12px',
                 boxShadow: 'var(--paper-shadow)',
               },
             }}

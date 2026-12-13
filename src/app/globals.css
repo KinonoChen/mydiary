@@ -1,138 +1,165 @@
 @import "tailwindcss";
 
 :root {
-  /* 纸墨刊物 · 日间宣纸 (Editorial Paper - Light) */
-  --paper-bg: #F6F3EC;
-  --paper-bg-translucent: rgba(246, 243, 236, 0.92);
-  --paper-sidebar: #EFECE3;
-  --paper-surface: #FFFEFB;
-  --paper-surface-alt: #F9F6F0;
-  --paper-surface-hover: #F3EEE4;
-  --paper-border: #E5DFD3;
-  --paper-border-strong: #D4CBB8;
+  /* 素笺松影 · 日间素笺 (Zen Ink Stationery - Light) */
+  --paper-bg: #FAF8F3;
+  --paper-bg-translucent: rgba(250, 248, 243, 0.94);
+  --paper-sidebar: #F4F1E9;
+  --paper-surface: #FAF8F3;
+  --paper-surface-elevated: #FFFDF9;
+  --paper-surface-alt: #F3EFE6;
+  --paper-surface-hover: #F2EEE4;
+  --paper-border: #E7E2D8;
+  --paper-border-strong: #D3CCC0;
 
-  --paper-text: #1E1B18;
-  --paper-text-secondary: #575148;
-  --paper-text-muted: #8D8579;
+  --paper-text: #1E372E;
+  --paper-text-secondary: #52615B;
+  --paper-text-muted: #606D66;
 
-  --paper-accent: #B4533C;
-  --paper-accent-hover: #9B432F;
-  --paper-accent-soft: #F7EAE6;
-  --paper-accent-border: rgba(180, 83, 60, 0.32);
-  --paper-accent-fg: #FFFFFF;
+  /* 主行为色：深松墨绿（写日记 / 提交按钮） */
+  --paper-pine: #224B3E;
+  --paper-pine-hover: #1A3C31;
+  --paper-pine-fg: #FAF8F3;
 
-  --paper-ok: #357552;
-  --paper-ok-soft: #E8F3EC;
+  /* 点缀色：淡陶朱砂（仅用于导航细下划线、当日圆圈、节点、选中态） */
+  --paper-accent: #A34830;
+  --paper-accent-hover: #8F3C27;
+  --paper-accent-soft: #F6E9E3;
+  --paper-accent-border: rgba(201, 106, 75, 0.42);
+  --paper-accent-fg: #FAF8F3;
+
+  /* 钢笔线稿与落日 */
+  --paper-sketch: #5A6B64;
+  --paper-sun: #E9A282;
+
+  --paper-ok: #2A6B52;
+  --paper-ok-soft: #E7F2EC;
   --paper-warn: #A36319;
   --paper-warn-soft: #FBF1E3;
-  --paper-danger: #B9382C;
-  --paper-danger-hover: #992B21;
-  --paper-danger-soft: #FBECEB;
-  --paper-danger-border: rgba(185, 56, 44, 0.28);
+  --paper-danger: #B84738;
+  --paper-danger-hover: #9C382A;
+  --paper-danger-soft: #F9E9E6;
+  --paper-danger-border: rgba(184, 71, 56, 0.28);
 
-  --paper-tag-bg: #F2EDE3;
-  --paper-tag-text: #564E43;
-  --paper-mark-bg: #FDE7B2;
+  --paper-tag-bg: #F2EEE5;
+  --paper-tag-text: #4F5E58;
+  --paper-mark-bg: #FBE4C2;
 
-  --paper-shadow-sm: 0 1px 2px rgba(45, 36, 24, 0.04);
-  --paper-shadow: 0 1px 2px rgba(45, 36, 24, 0.04), 0 8px 24px rgba(45, 36, 24, 0.04);
-  --paper-shadow-lg: 0 4px 12px rgba(45, 36, 24, 0.07), 0 16px 32px rgba(45, 36, 24, 0.06);
+  --paper-shadow-sm: 0 1px 2px rgba(30, 55, 46, 0.04);
+  --paper-shadow: 0 8px 28px rgba(30, 55, 46, 0.08);
+  --paper-shadow-lg: 0 16px 40px rgba(30, 55, 46, 0.12);
 
   /* 兼容旧变量 */
   --background: var(--paper-bg);
   --foreground: var(--paper-text);
   --surface: var(--paper-surface);
   --surface-secondary: var(--paper-surface-alt);
-  --gray-300: #D4CBB8;
-  --gray-400: #B4A995;
+  --gray-300: #D3CCC0;
+  --gray-400: #B4ACA0;
   --shadow-sm: var(--paper-shadow-sm);
   --shadow-md: var(--paper-shadow);
   --shadow-lg: var(--paper-shadow-lg);
 }
 
-/* 纸墨刊物 · 夜间暖墨 (Editorial Paper - Dark) */
+/* 素笺松影 · 夜间松墨 (Zen Ink Stationery - Dark) */
 :root[data-theme="dark"] {
-  --paper-bg: #171513;
-  --paper-bg-translucent: rgba(23, 21, 19, 0.92);
-  --paper-sidebar: #1D1A17;
-  --paper-surface: #221F1B;
-  --paper-surface-alt: #2A2621;
-  --paper-surface-hover: #322D27;
-  --paper-border: rgba(235, 224, 206, 0.11);
-  --paper-border-strong: rgba(235, 224, 206, 0.22);
+  --paper-bg: #14201C;
+  --paper-bg-translucent: rgba(20, 32, 28, 0.94);
+  --paper-sidebar: #111B18;
+  --paper-surface: #14201C;
+  --paper-surface-elevated: #1A2924;
+  --paper-surface-alt: #1C2C27;
+  --paper-surface-hover: #21342E;
+  --paper-border: rgba(238, 234, 224, 0.11);
+  --paper-border-strong: rgba(238, 234, 224, 0.22);
 
-  --paper-text: #F2ECE2;
-  --paper-text-secondary: #BFB5A6;
-  --paper-text-muted: #8C8273;
+  --paper-text: #EFECE4;
+  --paper-text-secondary: #A9B7B1;
+  --paper-text-muted: #94A69D;
 
-  --paper-accent: #D97A60;
-  --paper-accent-hover: #E58C74;
-  --paper-accent-soft: rgba(217, 122, 96, 0.16);
-  --paper-accent-border: rgba(217, 122, 96, 0.42);
-  --paper-accent-fg: #1B1512;
+  --paper-pine: #356D5B;
+  --paper-pine-hover: #41826D;
+  --paper-pine-fg: #FAF8F3;
 
-  --paper-ok: #5EC28E;
-  --paper-ok-soft: rgba(94, 194, 142, 0.14);
+  --paper-accent: #E28D63;
+  --paper-accent-hover: #EC9D75;
+  --paper-accent-soft: rgba(226, 141, 99, 0.15);
+  --paper-accent-border: rgba(226, 141, 99, 0.44);
+  --paper-accent-fg: #14201C;
+
+  --paper-sketch: #8CA198;
+  --paper-sun: #E28D63;
+
+  --paper-ok: #5CC49A;
+  --paper-ok-soft: rgba(92, 196, 154, 0.14);
   --paper-warn: #E2A958;
   --paper-warn-soft: rgba(226, 169, 88, 0.14);
-  --paper-danger: #F07B70;
-  --paper-danger-hover: #F59288;
-  --paper-danger-soft: rgba(240, 123, 112, 0.14);
-  --paper-danger-border: rgba(240, 123, 112, 0.34);
+  --paper-danger: #EB7B6C;
+  --paper-danger-hover: #F29285;
+  --paper-danger-soft: rgba(235, 123, 108, 0.14);
+  --paper-danger-border: rgba(235, 123, 108, 0.32);
 
-  --paper-tag-bg: rgba(235, 224, 206, 0.08);
-  --paper-tag-text: #D7CEBF;
-  --paper-mark-bg: rgba(217, 122, 96, 0.34);
+  --paper-tag-bg: rgba(238, 234, 224, 0.07);
+  --paper-tag-text: #C9D5D0;
+  --paper-mark-bg: rgba(226, 141, 99, 0.32);
 
-  --paper-shadow-sm: 0 1px 0 rgba(255, 245, 230, 0.03) inset;
-  --paper-shadow: 0 1px 0 rgba(255, 245, 230, 0.03) inset, 0 10px 28px rgba(0, 0, 0, 0.35);
-  --paper-shadow-lg: 0 1px 0 rgba(255, 245, 230, 0.04) inset, 0 16px 38px rgba(0, 0, 0, 0.48);
+  --paper-shadow-sm: 0 1px 0 rgba(255, 252, 244, 0.03) inset;
+  --paper-shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
+  --paper-shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.48);
 
-  --gray-300: #4A433A;
-  --gray-400: #6B6155;
+  --gray-300: #364B44;
+  --gray-400: #556D65;
   color-scheme: dark;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --paper-bg: #171513;
-    --paper-bg-translucent: rgba(23, 21, 19, 0.92);
-    --paper-sidebar: #1D1A17;
-    --paper-surface: #221F1B;
-    --paper-surface-alt: #2A2621;
-    --paper-surface-hover: #322D27;
-    --paper-border: rgba(235, 224, 206, 0.11);
-    --paper-border-strong: rgba(235, 224, 206, 0.22);
+    --paper-bg: #14201C;
+    --paper-bg-translucent: rgba(20, 32, 28, 0.94);
+    --paper-sidebar: #111B18;
+    --paper-surface: #14201C;
+    --paper-surface-elevated: #1A2924;
+    --paper-surface-alt: #1C2C27;
+    --paper-surface-hover: #21342E;
+    --paper-border: rgba(238, 234, 224, 0.11);
+    --paper-border-strong: rgba(238, 234, 224, 0.22);
 
-    --paper-text: #F2ECE2;
-    --paper-text-secondary: #BFB5A6;
-    --paper-text-muted: #8C8273;
+    --paper-text: #EFECE4;
+    --paper-text-secondary: #A9B7B1;
+    --paper-text-muted: #94A69D;
 
-    --paper-accent: #D97A60;
-    --paper-accent-hover: #E58C74;
-    --paper-accent-soft: rgba(217, 122, 96, 0.16);
-    --paper-accent-border: rgba(217, 122, 96, 0.42);
-    --paper-accent-fg: #1B1512;
+    --paper-pine: #356D5B;
+    --paper-pine-hover: #41826D;
+    --paper-pine-fg: #FAF8F3;
 
-    --paper-ok: #5EC28E;
-    --paper-ok-soft: rgba(94, 194, 142, 0.14);
+    --paper-accent: #E28D63;
+    --paper-accent-hover: #EC9D75;
+    --paper-accent-soft: rgba(226, 141, 99, 0.15);
+    --paper-accent-border: rgba(226, 141, 99, 0.44);
+    --paper-accent-fg: #14201C;
+
+    --paper-sketch: #8CA198;
+    --paper-sun: #E28D63;
+
+    --paper-ok: #5CC49A;
+    --paper-ok-soft: rgba(92, 196, 154, 0.14);
     --paper-warn: #E2A958;
     --paper-warn-soft: rgba(226, 169, 88, 0.14);
-    --paper-danger: #F07B70;
-    --paper-danger-hover: #F59288;
-    --paper-danger-soft: rgba(240, 123, 112, 0.14);
-    --paper-danger-border: rgba(240, 123, 112, 0.34);
+    --paper-danger: #EB7B6C;
+    --paper-danger-hover: #F29285;
+    --paper-danger-soft: rgba(235, 123, 108, 0.14);
+    --paper-danger-border: rgba(235, 123, 108, 0.32);
 
-    --paper-tag-bg: rgba(235, 224, 206, 0.08);
-    --paper-tag-text: #D7CEBF;
-    --paper-mark-bg: rgba(217, 122, 96, 0.34);
+    --paper-tag-bg: rgba(238, 234, 224, 0.07);
+    --paper-tag-text: #C9D5D0;
+    --paper-mark-bg: rgba(226, 141, 99, 0.32);
 
-    --paper-shadow-sm: 0 1px 0 rgba(255, 245, 230, 0.03) inset;
-    --paper-shadow: 0 1px 0 rgba(255, 245, 230, 0.03) inset, 0 10px 28px rgba(0, 0, 0, 0.35);
-    --paper-shadow-lg: 0 1px 0 rgba(255, 245, 230, 0.04) inset, 0 16px 38px rgba(0, 0, 0, 0.48);
+    --paper-shadow-sm: 0 1px 0 rgba(255, 252, 244, 0.03) inset;
+    --paper-shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
+    --paper-shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.48);
 
-    --gray-300: #4A433A;
-    --gray-400: #6B6155;
+    --gray-300: #364B44;
+    --gray-400: #556D65;
     color-scheme: dark;
   }
 }
@@ -154,7 +181,7 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* 纸墨刊物核心语义类（03 中黑英衬 · 现代画报风） */
+/* 03 中黑英衬 · 现代清雅刊物排版 */
 .paper-heading {
   font-family: Georgia, Cambria, "PingFang SC", "Microsoft YaHei UI", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   letter-spacing: -0.01em;
@@ -165,11 +192,18 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-.paper-card {
-  background-color: var(--paper-surface);
+/* 浮层卡片（仅用于弹窗、日历浮层、认证卡片，正文区尽量无框留白） */
+.paper-popover {
+  background-color: var(--paper-surface-elevated);
   border: 1px solid var(--paper-border);
   border-radius: 12px;
   box-shadow: var(--paper-shadow);
+}
+
+.paper-card {
+  background-color: var(--paper-surface-elevated);
+  border: 1px solid var(--paper-border);
+  border-radius: 12px;
 }
 
 .paper-subtle {
@@ -179,11 +213,11 @@ body {
 }
 
 .paper-input {
-  background-color: var(--paper-surface-alt);
+  background-color: transparent;
   color: var(--paper-text);
   border: 1px solid var(--paper-border);
   border-radius: 8px;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
 .paper-input::placeholder {
@@ -192,32 +226,51 @@ body {
 
 .paper-input:focus {
   outline: none;
-  border-color: var(--paper-accent);
-  box-shadow: 0 0 0 3px var(--paper-accent-soft);
+  border-color: var(--paper-pine);
+  box-shadow: 0 0 0 3px var(--paper-ok-soft);
 }
 
+.paper-underline-input {
+  background-color: transparent;
+  color: var(--paper-text);
+  border: 0;
+  border-bottom: 1px solid var(--paper-border);
+  border-radius: 0;
+  transition: border-color 0.18s ease;
+}
+
+.paper-underline-input::placeholder {
+  color: var(--paper-text-muted);
+}
+
+.paper-underline-input:focus {
+  outline: none;
+  border-bottom-color: var(--paper-accent);
+}
+
+/* 深松墨绿主按钮（参考图同款胶囊感） */
 .paper-btn-primary {
-  background-color: var(--paper-accent);
-  color: var(--paper-accent-fg);
-  border-radius: 8px;
+  background-color: var(--paper-pine);
+  color: var(--paper-pine-fg);
+  border-radius: 9999px;
   font-weight: 500;
-  transition: background-color 0.18s ease, opacity 0.18s ease, transform 0.15s ease;
+  transition: background-color 0.18s ease, opacity 0.18s ease;
 }
 
 .paper-btn-primary:hover:not(:disabled) {
-  background-color: var(--paper-accent-hover);
+  background-color: var(--paper-pine-hover);
 }
 
 .paper-btn-primary:disabled {
-  opacity: 0.52;
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
 .paper-btn-secondary {
-  background-color: var(--paper-surface);
+  background-color: transparent;
   color: var(--paper-text-secondary);
   border: 1px solid var(--paper-border);
-  border-radius: 8px;
+  border-radius: 9999px;
   font-weight: 500;
   transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
 }
@@ -237,19 +290,19 @@ body {
   background-color: var(--paper-danger-soft);
   color: var(--paper-danger);
   border: 1px solid var(--paper-danger-border);
-  border-radius: 8px;
+  border-radius: 9999px;
   font-weight: 500;
-  transition: background-color 0.18s ease, opacity 0.18s ease;
+  transition: opacity 0.18s ease;
 }
 
 .paper-btn-danger:hover:not(:disabled) {
-  opacity: 0.88;
+  opacity: 0.85;
 }
 
 .paper-pill {
   background-color: var(--paper-tag-bg);
   color: var(--paper-tag-text);
-  border: 1px solid var(--paper-border);
+  border: 1px solid transparent;
   border-radius: 9999px;
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
@@ -281,7 +334,7 @@ body {
 .paper-alert-ok {
   background-color: var(--paper-ok-soft);
   color: var(--paper-ok);
-  border: 1px solid rgba(53, 117, 82, 0.25);
+  border: 1px solid rgba(42, 107, 82, 0.25);
   border-radius: 10px;
 }
 
@@ -292,7 +345,6 @@ mark {
   border-radius: 3px;
 }
 
-/* 向后兼容暖灰类（自动响应日间宣纸 / 夜间暖墨） */
 .bg-warm-gray {
   background-color: var(--paper-bg);
 }
@@ -305,43 +357,15 @@ mark {
   background-color: var(--paper-bg-translucent);
 }
 
-/* 动画系统 */
+/* 轻动画 */
 @keyframes fadeIn {
   from { opacity: 0; }
   to { opacity: 1; }
 }
 
 @keyframes slideInUp {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes slideInDown {
-  from {
-    opacity: 0;
-    transform: translateY(-10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes scaleIn {
-  from {
-    opacity: 0;
-    transform: scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes pulse {
@@ -349,93 +373,33 @@ mark {
   50% { opacity: 0.5; }
 }
 
-.animate-fade-in {
-  animation: fadeIn 0.25s ease-out;
-}
-
-.animate-slide-in-up {
-  animation: slideInUp 0.28s ease-out;
-}
-
-.animate-slide-in-down {
-  animation: slideInDown 0.25s ease-out;
-}
-
-.animate-scale-in {
-  animation: scaleIn 0.2s ease-out;
-}
-
-.animate-pulse-slow {
-  animation: pulse 2s infinite;
-}
-
-.transition-all-smooth {
-  transition: all 0.24s cubic-bezier(0.4, 0, 0.2, 1);
-}
+.animate-fade-in { animation: fadeIn 0.22s ease-out; }
+.animate-slide-in-up { animation: slideInUp 0.24s ease-out; }
+.animate-pulse-slow { animation: pulse 2s infinite; }
 
 .transition-colors-smooth {
   transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
 }
 
-.transition-transform-smooth {
-  transition: transform 0.2s ease;
-}
-
-.hover-lift {
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-}
-
-.hover-lift:hover {
-  transform: translateY(-1px);
-  box-shadow: var(--paper-shadow-lg);
-}
-
-.focus-ring {
-  outline: none;
-  transition: box-shadow 0.2s ease;
-}
-
-.focus-ring:focus {
-  box-shadow: 0 0 0 3px var(--paper-accent-soft);
-}
-
-/* Tab字符样式处理 */
-.whitespace-pre-wrap {
-  tab-size: 4;
-  -moz-tab-size: 4;
-  -o-tab-size: 4;
-}
-
+.whitespace-pre-wrap,
 textarea {
   tab-size: 4;
   -moz-tab-size: 4;
   -o-tab-size: 4;
 }
 
-/* 滚动条样式 */
 .custom-scrollbar {
   scrollbar-width: thin;
   scrollbar-color: var(--gray-300) transparent;
 }
 
-.custom-scrollbar::-webkit-scrollbar {
-  width: 6px;
-}
-
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: transparent;
-}
-
+.custom-scrollbar::-webkit-scrollbar { width: 5px; }
+.custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
 .custom-scrollbar::-webkit-scrollbar-thumb {
   background-color: var(--gray-300);
-  border-radius: 3px;
+  border-radius: 99px;
 }
 
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background-color: var(--gray-400);
-}
-
-/* 文本截断 */
 .line-clamp-2 {
   display: -webkit-box;
   -webkit-line-clamp: 2;

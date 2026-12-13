@@ -54,33 +54,35 @@ export default function DeleteAccountSection({ userEmail }: DeleteAccountSection
 
   return (
     <>
-      <section className="paper-alert-error p-6 space-y-4">
-        <h3 className="text-lg font-bold paper-heading">危险区域</h3>
+      <section className="py-7 space-y-4">
+        <h3 className="text-lg font-bold paper-heading text-[var(--paper-danger)]">危险区域</h3>
 
-        <div className="space-y-3 text-sm">
-          <h4 className="font-semibold">注销账号</h4>
-          <p className="opacity-90">注销账号将永久删除您的所有数据，包括：</p>
-          <ul className="ml-4 list-disc space-y-1 opacity-85">
+        <div className="border-l-2 border-[var(--paper-danger-border)] pl-4 space-y-2.5 text-sm text-[var(--paper-text-secondary)]">
+          <h4 className="font-semibold text-[var(--paper-text)]">注销账号</h4>
+          <p>注销账号将永久删除您的所有数据，包括：</p>
+          <ul className="ml-4 list-disc space-y-1 text-xs text-[var(--paper-text-muted)]">
             <li>所有日记内容</li>
             <li>个人标签和设置</li>
             <li>账号信息</li>
             <li>登录会话</li>
           </ul>
-          <p className="font-medium">此操作不可撤销，请谨慎操作！</p>
+          <p className="text-xs font-medium text-[var(--paper-danger)]">
+            此操作不可撤销，请谨慎操作！
+          </p>
         </div>
 
         <button
           type="button"
           onClick={() => setShowConfirmDialog(true)}
-          className="px-4 py-2 rounded-lg bg-[var(--paper-danger)] hover:bg-[var(--paper-danger-hover)] text-white text-sm font-medium transition-colors cursor-pointer"
+          className="paper-btn-danger px-5 py-2 text-xs sm:text-sm cursor-pointer"
         >
           注销账号
         </button>
       </section>
 
       {showConfirmDialog && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-center justify-center z-50 p-4">
-          <div className="paper-card p-6 max-w-md w-full space-y-4">
+        <div className="fixed inset-0 bg-black/45 backdrop-blur-[2px] flex items-center justify-center z-50 p-4">
+          <div className="paper-popover p-6 sm:p-7 max-w-md w-full space-y-4">
             <h3 className="text-lg font-bold paper-heading text-[var(--paper-text)]">
               确认注销账号
             </h3>
@@ -127,7 +129,7 @@ export default function DeleteAccountSection({ userEmail }: DeleteAccountSection
                 type="button"
                 onClick={handleDeleteAccount}
                 disabled={isDeleting || confirmText !== '删除我的账号'}
-                className="flex-1 px-4 py-2 rounded-lg bg-[var(--paper-danger)] hover:bg-[var(--paper-danger-hover)] disabled:opacity-45 text-white text-sm font-medium transition-colors cursor-pointer"
+                className="flex-1 px-4 py-2 rounded-full bg-[var(--paper-danger)] hover:bg-[var(--paper-danger-hover)] disabled:opacity-45 text-white text-sm font-medium transition-colors cursor-pointer"
               >
                 {isDeleting ? '删除中...' : '确认删除'}
               </button>

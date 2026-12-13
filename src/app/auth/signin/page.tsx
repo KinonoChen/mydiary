@@ -5,6 +5,7 @@ import { signIn } from 'next-auth/react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import ThemeToggle from '@/components/ui/ThemeToggle'
+import { FeatherIcon } from '@/components/ui/Icons'
 
 export default function SignInPage() {
   return <Suspense fallback={null}><SignInContent /></Suspense>
@@ -66,10 +67,11 @@ function SignInContent() {
         <ThemeToggle />
       </div>
 
-      <div className="paper-card max-w-md w-full p-7 sm:p-9 space-y-6">
-        <div className="text-center space-y-3">
-          <div className="w-12 h-12 rounded-xl bg-[var(--paper-accent)] text-[var(--paper-accent-fg)] flex items-center justify-center mx-auto text-xl font-bold paper-heading shadow-sm">
-            墨
+      <div className="paper-popover max-w-md w-full p-7 sm:p-9 space-y-6">
+        <div className="text-center space-y-2.5">
+          <div className="inline-flex items-center justify-center gap-2 text-[var(--paper-text)]">
+            <FeatherIcon className="w-5 h-5 text-[var(--paper-pine)]" />
+            <span className="text-base font-bold paper-heading tracking-tight">MyDiary</span>
           </div>
           <h2 className="text-2xl font-bold paper-heading text-[var(--paper-text)]">
             {challenge ? '双重验证' : '登录到 MyDiary'}

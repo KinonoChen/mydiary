@@ -143,7 +143,7 @@ export default function TimelinePage() {
   }
 
   return (
-    <div>
+    <div className="max-w-[760px] mx-auto">
       <TimelineNavigation
         availableMonths={Array.from(months.keys())}
         currentMonth={currentMonth}
@@ -153,11 +153,13 @@ export default function TimelinePage() {
         totalCount={diaries.length}
       />
 
-      <div className="max-w-3xl mx-auto">
+      <div>
         {error ? (
           <div className="paper-alert-error p-4 text-sm">{error}</div>
         ) : !isLoading && searchQuery.trim() && !diaries.length ? (
-          <p className="paper-card p-6 text-center">未找到匹配的日记，请更换关键词。</p>
+          <p className="py-16 text-center text-sm text-[var(--paper-text-muted)]">
+            未找到匹配的日记，请更换关键词。
+          </p>
         ) : (
           <TimelineContainer
             diaries={diaries.slice(0, end)}

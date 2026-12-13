@@ -36,8 +36,8 @@ export default function BrowserUnlock() {
   }
   return (
     <main className="min-h-screen grid place-items-center px-5 bg-[var(--paper-bg)] text-[var(--paper-text)]">
-      <form onSubmit={submit} className="paper-card w-full max-w-sm p-7 space-y-5 text-center">
-        <div className="w-12 h-12 rounded-xl bg-[var(--paper-accent-soft)] text-[var(--paper-accent)] mx-auto flex items-center justify-center">
+      <form onSubmit={submit} className="paper-popover w-full max-w-sm p-8 space-y-5 text-center">
+        <div className="w-11 h-11 rounded-full bg-[var(--paper-ok-soft)] text-[var(--paper-pine)] mx-auto flex items-center justify-center">
           <LockIcon className="w-5 h-5" />
         </div>
         <h1 className="text-2xl font-bold paper-heading">解锁 MyDiary</h1>
@@ -47,10 +47,10 @@ export default function BrowserUnlock() {
             className="paper-input block w-full mt-4 p-3 font-mono text-xl tracking-[.4em] text-center" />
         </label>
         {error && <p role="alert" className="text-sm text-[var(--paper-danger)]">{error}</p>}
-        <button className="paper-btn-primary py-3 w-full cursor-pointer" disabled={busy}>
+        <button className="paper-btn-primary py-2.5 w-full cursor-pointer text-sm" disabled={busy}>
           {busy ? '验证中…' : '解锁'}
         </button>
-        <button type="button" className="text-sm text-[var(--paper-accent)] hover:underline cursor-pointer"
+        <button type="button" className="text-xs text-[var(--paper-text-secondary)] hover:text-[var(--paper-accent)] cursor-pointer"
           onClick={() => signOut({ callbackUrl: '/auth/signin' })}>退出登录或改用密码和恢复码</button>
       </form>
     </main>

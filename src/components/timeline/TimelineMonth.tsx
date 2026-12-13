@@ -44,18 +44,19 @@ export default function TimelineMonth({
 
   return (
     <section className="relative" data-month={month}>
-      {/* 月份刊头 */}
+      {/* 月份细线标题 */}
       <button
         type="button"
-        className="w-full text-left flex items-center justify-between gap-3 px-4 py-3 mb-4 rounded-xl bg-[var(--paper-surface-alt)] border border-[var(--paper-border)] hover:border-[var(--paper-border-strong)] transition-colors cursor-pointer month-header"
+        className="w-full text-left flex items-center justify-between gap-3 pb-2.5 mb-5 border-b border-[var(--paper-border)] hover:border-[var(--paper-border-strong)] transition-colors cursor-pointer month-header"
         onClick={() => setIsExpanded(!isExpanded)}
       >
         <div className="flex items-baseline gap-3">
-          <h2 className="text-base sm:text-lg font-bold paper-heading paper-num text-[var(--paper-text)]">
+          <h2 className="text-lg font-bold paper-heading paper-num text-[var(--paper-text)]">
             {month}
           </h2>
-          <div className="flex items-center gap-3 text-xs paper-num text-[var(--paper-text-muted)]">
+          <div className="flex items-center gap-2 text-xs paper-num text-[var(--paper-text-muted)]">
             <span>{totalDiaries} 篇</span>
+            <span className="opacity-50">/</span>
             <span>{totalWords.toLocaleString()} 字</span>
           </div>
         </div>
@@ -67,24 +68,25 @@ export default function TimelineMonth({
         />
       </button>
 
-      {/* 时间轴竖线 */}
-      {isExpanded && diaries.length > 0 && (
-        <div className="absolute left-[54px] top-16 bottom-4 w-px bg-[var(--paper-border-strong)]" />
-      )}
-
-      {/* 日记节点 */}
+      {/* 时间轴竖线与日记节点 */}
       {isExpanded && (
-        <div className="space-y-0">
+        <div className="relative">
+          {diaries.length > 0 && (
+            <div className="absolute left-[54px] -translate-x-1/2 top-4 bottom-6 w-px bg-[var(--paper-border-strong)]" />
+          )}
+
           {diaries.length > 0 ? (
-            diaries.map((diary) => (
-              <div key={diary.id} className="relative">
-                <TimelineItem
-                  diary={diary}
-                  getTagDisplay={getTagDisplay}
-                  showPreview={showPreview}
-                />
-              </div>
-            ))
+            <div className="space-y-1">
+              {diaries.map((diary) => (
+                <div key={diary.id} className="relative">
+                  <TimelineItem
+                    diary={diary}
+                    getTagDisplay={getTagDisplay}
+                    showPreview={showPreview}
+                  />
+                </div>
+              ))}
+            </div>
           ) : (
             <div className="text-center py-8 text-sm text-[var(--paper-text-muted)]">
               这个月还没有日记
@@ -95,7 +97,7 @@ export default function TimelineMonth({
 
       {/* 折叠摘要 */}
       {!isExpanded && diaries.length > 0 && (
-        <div className="px-4 pb-2 text-xs text-[var(--paper-text-muted)] truncate">
+        <div className="pb-2 text-xs text-[var(--paper-text-muted)] truncate">
           {diaries.slice(0, 3).map((diary) => diary.title).join(' · ')}
           {diaries.length > 3 && ' ...'}
         </div>

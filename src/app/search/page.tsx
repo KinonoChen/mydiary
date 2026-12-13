@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import Loading, { ListSkeleton } from '@/components/ui/Loading'
-import { CloseIcon, ClockIcon, FileTextIcon, SearchIcon } from '@/components/ui/Icons'
+import { ChevronDownIcon, CloseIcon, SearchIcon } from '@/components/ui/Icons'
 
 interface SearchResult {
   id: string
@@ -222,9 +222,9 @@ export default function SearchPage() {
   const pages = Math.ceil(totalResults / 10)
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6 animate-fade-in">
+    <div className="max-w-[760px] mx-auto space-y-8 animate-fade-in">
       {/* Header */}
-      <div className="pb-4 border-b border-[var(--paper-border)]">
+      <div className="pb-5 border-b border-[var(--paper-border)]">
         <h1 className="text-2xl sm:text-3xl font-bold paper-heading text-[var(--paper-text)]">
           搜索日记
         </h1>
@@ -233,16 +233,13 @@ export default function SearchPage() {
         </p>
       </div>
 
-      {/* Search Form */}
-      <div className="paper-card p-5 sm:p-6 space-y-5">
-        <div>
-          <label
-            htmlFor="search"
-            className="block text-xs font-medium text-[var(--paper-text-secondary)] mb-2"
-          >
-            搜索内容
-          </label>
-          <div className="relative">
+      {/* 无框素笺搜索区 */}
+      <div className="space-y-6 pb-6 border-b border-[var(--paper-border)]">
+        <div className="flex items-center gap-3">
+          <div className="relative flex-1">
+            <label htmlFor="search" className="sr-only">
+              搜索内容
+            </label>
             <input
               type="text"
               id="search"
@@ -251,10 +248,10 @@ export default function SearchPage() {
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.nativeEvent.isComposing) handleSearch()
               }}
-              placeholder="搜索日记标题、内容..."
-              className="paper-input w-full pl-10 pr-10 py-3 text-sm sm:text-base"
+              placeholder="搜索日记标题或正文内容..."
+              className="paper-underline-input w-full pl-8 pr-8 py-2.5 text-sm sm:text-base"
             />
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[var(--paper-text-muted)]">
+            <div className="absolute inset-y-0 left-0 flex items-center pointer-events-none text-[var(--paper-text-muted)]">
               <SearchIcon className="w-4 h-4" />
             </div>
             {searchQuery && (
@@ -262,18 +259,26 @@ export default function SearchPage() {
                 type="button"
                 aria-label="清空搜索关键词"
                 onClick={() => { setPage(1); setSearchQuery('') }}
-                className="absolute inset-y-0 right-0 pr-3 flex items-center text-[var(--paper-text-muted)] hover:text-[var(--paper-text)] cursor-pointer"
+                className="absolute inset-y-0 right-0 flex items-center text-[var(--paper-text-muted)] hover:text-[var(--paper-text)] transition-colors cursor-pointer"
               >
                 <CloseIcon className="w-4 h-4" />
               </button>
             )}
           </div>
+
+          <button
+            type="button"
+            onClick={handleSearch}
+            className="paper-btn-primary px-5 py-2 text-xs sm:text-sm cursor-pointer shrink-0"
+          >
+            {isLoading ? '搜索中...' : '搜索'}
+          </button>
         </div>
 
-        {/* Filters */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        {/* 筛选：标签 + 时间范围 */}
+        <div className="grid grid-cols-1 md:grid-cols-[1fr_200px] gap-6 items-start">
           <div>
-            <span className="block text-xs font-medium text-[var(--paper-text-secondary)] mb-2">
+            <span className="block text-xs text-[var(--paper-text-muted)] mb-2.5">
               标签筛选
             </span>
             {tagsLoading ? (
@@ -307,34 +312,27 @@ export default function SearchPage() {
           <div>
             <label
               htmlFor="dateRange"
-              className="block text-xs font-medium text-[var(--paper-text-secondary)] mb-2"
+              className="block text-xs text-[var(--paper-text-muted)] mb-2"
             >
               时间范围
             </label>
-            <select
-              id="dateRange"
-              value={dateRange}
-              onChange={(e) => { setPage(1); setDateRange(e.target.value) }}
-              className="paper-input w-full px-3 py-2 text-sm"
-            >
-              <option value="">请选择时间</option>
-              <option value="all">全部时间</option>
-              <option value="today">今天</option>
-              <option value="week">最近一周</option>
-              <option value="month">最近一月</option>
-              <option value="year">最近一年</option>
-            </select>
+            <div className="relative">
+              <select
+                id="dateRange"
+                value={dateRange}
+                onChange={(e) => { setPage(1); setDateRange(e.target.value) }}
+                className="paper-underline-input appearance-none w-full pr-6 py-1.5 text-sm cursor-pointer bg-[var(--paper-bg)]"
+              >
+                <option value="">请选择时间</option>
+                <option value="all">全部时间</option>
+                <option value="today">今天</option>
+                <option value="week">最近一周</option>
+                <option value="month">最近一月</option>
+                <option value="year">最近一年</option>
+              </select>
+              <ChevronDownIcon className="w-3.5 h-3.5 text-[var(--paper-text-muted)] pointer-events-none absolute right-0.5 top-1/2 -translate-y-1/2" />
+            </div>
           </div>
-        </div>
-
-        <div className="flex justify-center pt-1">
-          <button
-            type="button"
-            onClick={handleSearch}
-            className="paper-btn-primary px-7 py-2.5 text-sm cursor-pointer"
-          >
-            {isLoading ? '搜索中...' : '开始搜索'}
-          </button>
         </div>
 
         {error && (
@@ -344,41 +342,40 @@ export default function SearchPage() {
         )}
       </div>
 
-      {/* Search Results */}
-      <div ref={resultsRef} className="paper-card overflow-hidden scroll-mt-16">
-        <div className="px-5 py-4 border-b border-[var(--paper-border)] flex items-baseline justify-between">
+      {/* 搜索结果 */}
+      <div ref={resultsRef} className="scroll-mt-20 space-y-2">
+        <div className="pb-3 flex items-baseline justify-between border-b border-[var(--paper-border)]">
           <h2 className="text-base font-bold paper-heading text-[var(--paper-text)]">
             搜索结果
           </h2>
-          <p className="text-xs font-mono text-[var(--paper-text-muted)]">
+          <p className="text-xs paper-num text-[var(--paper-text-muted)]">
             找到 {totalResults} 条相关日记
           </p>
         </div>
 
-        <div className="p-5 sm:p-6 min-h-[320px]">
+        <div className="min-h-[260px]">
           {isLoading ? (
-            <div className="space-y-5">
+            <div className="py-6 space-y-5">
               <Loading text="正在搜索中..." size="md" />
               <ListSkeleton count={3} />
             </div>
           ) : searchResults.length > 0 ? (
-            <div className="space-y-4">
-              {searchResults.map((result) => {
-                const moods = parseFieldList(result.mood)
-                const weathers = parseFieldList(result.weather)
-                return (
-                  <article
-                    key={result.id}
-                    onClick={() => router.push(`/diary/${result.id}`)}
-                    className="paper-subtle p-5 hover:border-[var(--paper-accent-border)] transition-all cursor-pointer group space-y-2.5"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <h3 className="text-lg font-bold paper-heading text-[var(--paper-text)] group-hover:text-[var(--paper-accent)] transition-colors line-clamp-2">
-                        {highlight(result.title, searchQuery)}
-                      </h3>
-                      <div className="flex items-center gap-1 text-xs font-mono text-[var(--paper-text-muted)] shrink-0">
-                        <ClockIcon className="w-3.5 h-3.5" />
-                        <span>
+            <div>
+              <div className="divide-y divide-[var(--paper-border)]">
+                {searchResults.map((result) => {
+                  const moods = parseFieldList(result.mood)
+                  const weathers = parseFieldList(result.weather)
+                  return (
+                    <article
+                      key={result.id}
+                      onClick={() => router.push(`/diary/${result.id}`)}
+                      className="py-5 hover:bg-[var(--paper-surface-hover)] -mx-4 px-4 rounded-xl transition-colors cursor-pointer group space-y-2"
+                    >
+                      <div className="flex items-baseline justify-between gap-4">
+                        <h3 className="text-lg font-bold paper-heading text-[var(--paper-text)] group-hover:text-[var(--paper-accent)] transition-colors line-clamp-2 leading-snug">
+                          {highlight(result.title, searchQuery)}
+                        </h3>
+                        <span className="text-xs paper-num text-[var(--paper-text-muted)] shrink-0">
                           {new Date(result.createdAt).toLocaleString('zh-CN', {
                             month: 'short',
                             day: 'numeric',
@@ -387,71 +384,85 @@ export default function SearchPage() {
                           })}
                         </span>
                       </div>
-                    </div>
 
-                    {(moods.length > 0 || weathers.length > 0) && (
-                      <div className="flex flex-wrap gap-1.5 text-xs">
-                        {moods.map((m) => {
-                          const display = getTagDisplay(m, 'mood')
-                          return (
-                            <span key={`m-${m}`} className="paper-pill-active inline-flex items-center gap-1 px-2 py-0.5">
-                              <span>{display.icon}</span>
-                              <span>{display.text}</span>
+                      {(moods.length > 0 || weathers.length > 0) && (
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                          {moods.map((m) => {
+                            const display = getTagDisplay(m, 'mood')
+                            return (
+                              <span key={`m-${m}`} className="inline-flex items-center gap-1 text-[var(--paper-text-secondary)]">
+                                <span>{display.icon}</span>
+                                <span>{display.text}</span>
+                              </span>
+                            )
+                          })}
+                          {weathers.map((w) => {
+                            const display = getTagDisplay(w, 'weather')
+                            return (
+                              <span key={`w-${w}`} className="inline-flex items-center gap-1 text-[var(--paper-text-muted)]">
+                                <span>{display.icon}</span>
+                                <span>{display.text}</span>
+                              </span>
+                            )
+                          })}
+                        </div>
+                      )}
+
+                      <p className="text-sm text-[var(--paper-text-secondary)] line-clamp-3 leading-[1.85]">
+                        {highlight(result.content.slice(0, 200), searchQuery)}
+                        {result.content.length > 200 ? '…' : ''}
+                      </p>
+
+                      <div className="flex items-center justify-between pt-1 text-xs">
+                        <div className="flex flex-wrap gap-1.5">
+                          {result.tags.slice(0, 3).map((tag) => (
+                            <span key={tag} className="paper-pill px-2.5 py-0.5">
+                              #{tag}
                             </span>
-                          )
-                        })}
-                        {weathers.map((w) => {
-                          const display = getTagDisplay(w, 'weather')
-                          return (
-                            <span key={`w-${w}`} className="paper-pill inline-flex items-center gap-1 px-2 py-0.5">
-                              <span>{display.icon}</span>
-                              <span>{display.text}</span>
+                          ))}
+                          {result.tags.length > 3 && (
+                            <span className="text-[var(--paper-text-muted)]">
+                              +{result.tags.length - 3}
                             </span>
-                          )
-                        })}
+                          )}
+                        </div>
+
+                        <span className="paper-num text-[var(--paper-text-muted)]">
+                          约 {result.content.length} 字
+                        </span>
                       </div>
-                    )}
+                    </article>
+                  )
+                })}
+              </div>
 
-                    <p className="text-sm text-[var(--paper-text-secondary)] line-clamp-3 leading-relaxed">
-                      {highlight(result.content.slice(0, 200), searchQuery)}
-                      {result.content.length > 200 ? '…' : ''}
-                    </p>
-
-                    <div className="flex items-center justify-between pt-2 border-t border-[var(--paper-border)] text-xs">
-                      <div className="flex flex-wrap gap-1.5">
-                        {result.tags.slice(0, 3).map((tag) => (
-                          <span key={tag} className="paper-pill px-2.5 py-0.5">
-                            #{tag}
-                          </span>
-                        ))}
-                        {result.tags.length > 3 && (
-                          <span className="text-[var(--paper-text-muted)]">
-                            +{result.tags.length - 3}
-                          </span>
-                        )}
-                      </div>
-
-                      <span className="inline-flex items-center gap-1 font-mono text-[var(--paper-text-muted)]">
-                        <FileTextIcon className="w-3.5 h-3.5" />
-                        约 {result.content.length} 字
-                      </span>
-                    </div>
-                  </article>
-                )
-              })}
               {pages > 1 && (
-                <nav aria-label="搜索结果分页" className="flex items-center justify-center gap-4 pt-3 text-sm">
-                  <button className="paper-btn-secondary px-3 py-2" disabled={page <= 1}
-                    onClick={() => changePage(page - 1)}>上一页</button>
-                  <span className="paper-num">{page} / {pages}</span>
-                  <button className="paper-btn-secondary px-3 py-2" disabled={page >= pages}
-                    onClick={() => changePage(page + 1)}>下一页</button>
+                <nav aria-label="搜索结果分页" className="flex items-center justify-center gap-4 pt-6 mt-4 border-t border-[var(--paper-border)] text-sm">
+                  <button
+                    type="button"
+                    className="paper-btn-secondary px-4 py-1.5 text-xs cursor-pointer"
+                    disabled={page <= 1}
+                    onClick={() => changePage(page - 1)}
+                  >
+                    上一页
+                  </button>
+                  <span className="paper-num text-xs text-[var(--paper-text-secondary)]">
+                    {page} / {pages}
+                  </span>
+                  <button
+                    type="button"
+                    className="paper-btn-secondary px-4 py-1.5 text-xs cursor-pointer"
+                    disabled={page >= pages}
+                    onClick={() => changePage(page + 1)}
+                  >
+                    下一页
+                  </button>
                 </nav>
               )}
             </div>
           ) : (
-            <div className="text-center py-12 space-y-2">
-              <SearchIcon className="w-8 h-8 mx-auto text-[var(--paper-text-muted)]" />
+            <div className="text-center py-14 space-y-2">
+              <SearchIcon className="w-7 h-7 mx-auto text-[var(--paper-text-muted)] opacity-70" />
               <h3 className="text-base font-bold paper-heading text-[var(--paper-text)]">
                 {searchQuery || selectedTags.length > 0 || dateRange
                   ? '未找到相关日记'
@@ -467,10 +478,10 @@ export default function SearchPage() {
         </div>
       </div>
 
-      {/* Search Tips */}
-      <div className="paper-subtle p-4 space-y-1.5 text-xs text-[var(--paper-text-secondary)]">
-        <h3 className="font-semibold text-[var(--paper-text)]">搜索小贴士</h3>
-        <ul className="space-y-1 list-disc list-inside text-[var(--paper-text-muted)]">
+      {/* 极简搜索提示 */}
+      <div className="pt-5 border-t border-[var(--paper-border)] space-y-1.5 text-xs text-[var(--paper-text-muted)]">
+        <h3 className="font-medium text-[var(--paper-text-secondary)]">搜索小贴士</h3>
+        <ul className="space-y-1 list-disc list-inside">
           <li>支持搜索加密后的日记标题和正文内容</li>
           <li>可以组合多个标签进行精确筛选</li>
           <li>使用时间范围快速定位特定时期的日记</li>

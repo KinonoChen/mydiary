@@ -56,6 +56,23 @@ async function run() {
     } })
     const owner = await client(), old = await client()
     assert.equal((await owner.get(endpoint)).status(), 401)
+    const loginHtml = await (await owner.get('/auth/signin')).text()
+    for (const [file, size] of [['icon1.png', 64], ['apple-icon.png', 180]]) {
+      const link = loginHtml.match(/<link\b[^>]*>/g).find(tag => tag.includes('href="/' + file + '?'))
+      assert.ok(link, 'Missing versioned icon: ' + file)
+      assert.ok(link.includes(file === 'apple-icon.png' ? 'rel="apple-touch-icon"' : 'rel="icon"'))
+      const paths = [link.match(/href="([^"]+)"/)[1]]
+      if (file === 'apple-icon.png') paths.push('/apple-touch-icon.png', '/apple-touch-icon-precomposed.png')
+      for (const path of paths) {
+        const icon = await owner.get(path, { maxRedirects: 0 })
+        assert.equal(icon.status(), 200, path)
+        assert.match(icon.headers()['content-type'], /^image\/png/)
+        const png = await icon.body()
+        assert.equal(png.readUInt32BE(16), size)
+        assert.equal(png.readUInt32BE(20), size)
+      }
+    }
+    console.log('PASS versioned PNG favicon and Apple touch icons without login')
     assert.equal(await auth(owner), null)
     assert.equal(await auth(old), null)
     const content = '测试🌙\nLiteral [a+b] <span> & text'
@@ -96,6 +113,18 @@ async function run() {
     assert.equal(quick.data[0].preview, content)
     const stats = await (await owner.get(api + '/stats')).json()
     assert.equal(stats.totalWords, content.length + legacy.content.length)
+    const month = raw.createdAt.toISOString().slice(0, 7)
+    const calendar = api + '/calendar?timezone=UTC&month=' + month
+    assert.equal((await (await client()).get(calendar)).status(), 401)
+    assert.equal((await owner.get(api + '/calendar?timezone=UTC&month=2026-13')).status(), 400)
+    assert.equal((await owner.get(api + '/calendar?timezone=Unknown&month=' + month)).status(), 400)
+    const monthResponse = await owner.get(calendar)
+    assert.equal(monthResponse.status(), 200)
+    assert.match(monthResponse.headers()['cache-control'], /no-store/)
+    const days = await monthResponse.json()
+    const entries = days[raw.createdAt.toISOString().slice(0, 10)]
+    assert.deepEqual(entries.find(row => row.id === diary.id), { id: diary.id, title: 'Sample' })
+    console.log('PASS calendar session, input validation, encrypted title and minimal fields')
     const counts = await (await owner.get('/api/security/diaries')).json()
     assert.deepEqual(counts, { total: 2, encrypted: 1 })
     const changed = content + ' edited'
@@ -233,7 +262,7 @@ async function run() {
         await locked.goto(baseURL + '/diary')
         await locked.getByText('解锁 MyDiary').waitFor()
         assert.equal((await restart.request.post('/api/diaries/timeline', { data: { query: '' } })).status(), 401)
-        for (const path of ['/api/diaries', '/api/diaries/search', '/api/diaries/batch', '/api/security/diaries', '/api/tags', endpoint]) {
+        for (const path of ['/api/diaries', '/api/diaries/search', '/api/diaries/calendar?month=2023-12&timezone=UTC', '/api/diaries/batch', '/api/security/diaries', '/api/tags', endpoint]) {
           assert.equal((await restart.request.get(path)).status(), 401)
         }
         await locked.locator('input[name=code]').fill('bad')

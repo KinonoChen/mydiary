@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import ThemeToggle from '@/components/ui/ThemeToggle'
+import { FeatherIcon } from '@/components/ui/Icons'
 
 export default function SignUpPage() {
   const [formData, setFormData] = useState({
@@ -73,10 +74,11 @@ export default function SignUpPage() {
         <ThemeToggle />
       </div>
 
-      <div className="paper-card max-w-md w-full p-7 sm:p-9 space-y-6">
+      <div className="paper-popover max-w-md w-full p-7 sm:p-9 space-y-6">
         <div className="text-center space-y-2.5">
-          <div className="w-12 h-12 rounded-xl bg-[var(--paper-accent)] text-[var(--paper-accent-fg)] flex items-center justify-center mx-auto text-xl font-bold paper-heading shadow-sm">
-            墨
+          <div className="inline-flex items-center justify-center gap-2 text-[var(--paper-text)]">
+            <FeatherIcon className="w-5 h-5 text-[var(--paper-pine)]" />
+            <span className="text-base font-bold paper-heading tracking-tight">MyDiary</span>
           </div>
           <h2 className="text-2xl font-bold paper-heading text-[var(--paper-text)]">
             创建 MyDiary 账号
@@ -84,9 +86,9 @@ export default function SignUpPage() {
           <p className="text-sm text-[var(--paper-text-secondary)]">
             开始记录你的美好时光
           </p>
-          <div className="paper-subtle px-3 py-2 text-xs text-[var(--paper-text-secondary)]">
+          <p className="text-xs text-[var(--paper-text-muted)] pt-0.5">
             灰度测试期间，需要邀请码才能注册
-          </div>
+          </p>
         </div>
 
         <form className="space-y-4" onSubmit={handleSubmit}>

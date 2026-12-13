@@ -3,18 +3,10 @@
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { useSession } from 'next-auth/react'
-import { formatDate } from '@/lib/utils'
-import { getCurrentTimezone } from '@/lib/timezone-client'
-import {
-  BookIcon,
-  ChevronRightIcon,
-  FileTextIcon,
-  FlameIcon,
-  PenIcon,
-  SearchIcon,
-  TagIcon,
-  TimelineIcon,
-} from '@/components/ui/Icons'
+import { getCurrentTimezone, isValidTimezone } from '@/lib/timezone-client'
+import { PenIcon } from '@/components/ui/Icons'
+import ZenSketch from '@/components/ui/ZenSketch'
+import MiniCalendar from '@/components/dashboard/MiniCalendar'
 
 interface DiaryStats {
   total: number
@@ -58,84 +50,78 @@ interface DiariesResponse {
   }
 }
 
+function getGreeting(now: Date, timeZone: string) {
+  const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', hourCycle: 'h23' }).format(now))
+  if (hour < 6) return '夜深了'
+  if (hour < 11) return '早安'
+  if (hour < 14) return '午安'
+  if (hour < 18) return '下午好'
+  return '晚上好'
+}
+
 export default function DashboardPage() {
   const router = useRouter()
   const { data: session } = useSession()
   const [stats, setStats] = useState<DiaryStats | null>(null)
   const [recentDiaries, setRecentDiaries] = useState<Diary[]>([])
+  const preferredTimezone = getCurrentTimezone()
+  const timezone = isValidTimezone(preferredTimezone) ? preferredTimezone : 'UTC'
   const [userMoods, setUserMoods] = useState<UserTag[]>([])
   const [userWeathers, setUserWeathers] = useState<UserTag[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  const fetchStats = async () => {
-    try {
-      const userTimezone = getCurrentTimezone()
-      const response = await fetch(`/api/diaries/stats?timezone=${encodeURIComponent(userTimezone)}`)
-      if (!response.ok) {
-        throw new Error('Failed to fetch stats')
-      }
-      const data = await response.json()
-      setStats(data)
-    } catch (err) {
-      console.error('Error fetching stats:', err)
-      setError('获取统计数据失败')
-    }
-  }
-
-  const fetchRecentDiaries = async () => {
-    try {
-      const response = await fetch('/api/diaries?limit=3&page=1')
-      if (!response.ok) {
-        throw new Error('Failed to fetch recent diaries')
-      }
-      const data: DiariesResponse = await response.json()
-      setRecentDiaries(data.data)
-    } catch (err) {
-      console.error('Error fetching recent diaries:', err)
-      setError('获取最近日记失败')
-    }
-  }
-
-  const fetchTags = async () => {
-    try {
-      const response = await fetch('/api/tags')
-      if (!response.ok) return
-      const data = await response.json()
-      setUserMoods(data.moods?.custom || [])
-      setUserWeathers(data.weathers?.custom || [])
-    } catch (err) {
-      console.error('Error fetching tags:', err)
-    }
-  }
-
   useEffect(() => {
-    if (session) {
-      Promise.all([fetchStats(), fetchRecentDiaries(), fetchTags()])
-        .finally(() => setLoading(false))
-    }
-  }, [session])
+    if (!session) return
 
-  const getTotalWords = () => stats?.totalWords || 0
+    const fetchStats = async () => {
+      try {
+        const response = await fetch(`/api/diaries/stats?timezone=${encodeURIComponent(timezone)}`)
+        if (!response.ok) throw new Error('Failed to fetch stats')
+        setStats(await response.json())
+      } catch (err) {
+        console.error('Error fetching stats:', err)
+        setError('获取统计数据失败')
+      }
+    }
+
+    const fetchRecentDiaries = async () => {
+      try {
+        const response = await fetch('/api/diaries?limit=4&page=1')
+        if (!response.ok) throw new Error('Failed to fetch recent diaries')
+        const data: DiariesResponse = await response.json()
+        setRecentDiaries(data.data)
+      } catch (err) {
+        console.error('Error fetching recent diaries:', err)
+        setError('获取最近日记失败')
+      }
+    }
+
+    const fetchTags = async () => {
+      try {
+        const response = await fetch('/api/tags')
+        if (!response.ok) return
+        const data = await response.json()
+        setUserMoods(data.moods?.custom || [])
+        setUserWeathers(data.weathers?.custom || [])
+      } catch (err) {
+        console.error('Error fetching tags:', err)
+      }
+    }
+
+    Promise.all([fetchStats(), fetchRecentDiaries(), fetchTags()])
+      .finally(() => setLoading(false))
+  }, [session, timezone])
 
   const formatWords = (words: number) => {
-    if (words >= 10000) {
-      return `${(words / 10000).toFixed(1)}万`
-    } else if (words >= 1000) {
-      return `${(words / 1000).toFixed(1)}k`
-    }
+    if (words >= 10000) return `${(words / 10000).toFixed(1)}万`
+    if (words >= 1000) return `${(words / 1000).toFixed(1)}k`
     return words.toString()
   }
 
-  const getCurrentMonthStats = () => ({
-    count: stats?.currentMonthCount || 0,
-    words: stats?.currentMonthWords || 0,
-  })
-
   const normalizeList = (value?: string[] | string | null): string[] => {
     if (!value) return []
-    if (Array.isArray(value)) return value
-    return [value]
+    return Array.isArray(value) ? value : [value]
   }
 
   const getTagDisplay = (value: string, type: 'mood' | 'weather') => {
@@ -163,136 +149,117 @@ export default function DashboardPage() {
     )
   }
 
-  const monthStats = getCurrentMonthStats()
-  const progressPercent = Math.min((monthStats.count / 10) * 100, 100)
-  const todayLabel = new Date().toLocaleDateString('zh-CN', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    weekday: 'long',
-  })
+  const monthCount = stats?.currentMonthCount || 0
+  const monthWords = stats?.currentMonthWords || 0
+  const progressPercent = Math.min((monthCount / 10) * 100, 100)
+
+  const now = new Date()
+  const date = new Intl.DateTimeFormat('sv-SE', { timeZone: timezone })
+  const today = date.format(now)
+  const [year, month, day] = today.split('-').map(Number)
+  const todayLabel = `${year} 年 ${month} 月 ${day} 日 · ${now.toLocaleDateString('zh-CN', { timeZone: timezone, weekday: 'long' })}`
+  const monthDay = (timestamp: string) => {
+    const [, month, day] = date.format(new Date(timestamp)).split('-')
+    return `${month}月${day}日`
+  }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-5 border-b border-[var(--paper-border)]">
-        <div>
-          <p className="text-xs paper-num text-[var(--paper-text-muted)] tracking-wide">
-            {todayLabel}
-          </p>
-          <h1 className="text-2xl sm:text-3xl font-bold paper-heading text-[var(--paper-text)] mt-1">
-            仪表板
-          </h1>
-          <p className="text-sm text-[var(--paper-text-secondary)] mt-1">
-            欢迎回来，{session?.user?.name || '朋友'}。这里是你的日记概览
-          </p>
-        </div>
-        <button
-          onClick={() => router.push('/diary/new')}
-          className="paper-btn-primary inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm cursor-pointer self-start sm:self-auto"
-        >
-          <PenIcon className="w-4 h-4" />
-          <span>写新日记</span>
-        </button>
-      </div>
-
-      {/* Stats Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
-        <div className="paper-card p-4 sm:p-5">
-          <div className="flex items-center justify-between text-xs text-[var(--paper-text-muted)]">
-            <span>总日记数</span>
-            <BookIcon className="w-4 h-4 text-[var(--paper-accent)]" />
+    <div className="space-y-9 sm:space-y-10">
+      {/* 素笺扉页区：无框留白 + 深松问候 + 写日记胶囊 + 右侧极细钢笔松林线稿 */}
+      <section className="pb-8 border-b border-[var(--paper-border)] space-y-7">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
+          <div className="space-y-4">
+            <p className="text-xs sm:text-sm paper-num text-[var(--paper-text-muted)]">
+              {todayLabel}
+            </p>
+            <h1 className="text-3xl sm:text-4xl font-bold paper-heading text-[var(--paper-text)] tracking-tight">
+              {getGreeting(now, timezone)}，{session?.user?.name || '朋友'}
+            </h1>
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={() => router.push('/diary/new')}
+                className="paper-btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-sm cursor-pointer"
+              >
+                <PenIcon className="w-4 h-4" />
+                <span>写日记</span>
+              </button>
+            </div>
           </div>
-          <p className="text-2xl sm:text-3xl font-bold paper-num text-[var(--paper-text)] mt-2">
-            {stats?.total || 0}
-          </p>
-          <p className="text-xs text-[var(--paper-text-muted)] mt-1">累计记录</p>
+
+          <ZenSketch className="w-56 sm:w-72 h-auto self-end sm:self-center shrink-0" />
         </div>
 
-        <div className="paper-card p-4 sm:p-5">
-          <div className="flex items-center justify-between text-xs text-[var(--paper-text-muted)]">
-            <span>连续天数</span>
-            <FlameIcon className="w-4 h-4 text-[var(--paper-accent)]" />
+        {/* 一行清爽内联统计（完整保留原版 4 项基础指标） */}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs sm:text-sm paper-num text-[var(--paper-text-secondary)]">
+          <span>
+            日记 <strong className="text-[var(--paper-text)] font-semibold">{stats?.total || 0}</strong> 篇
+          </span>
+          <span className="text-[var(--paper-border-strong)]">/</span>
+          <span>
+            连续记录 <strong className="text-[var(--paper-text)] font-semibold">{stats?.streak || 0}</strong> 天
+          </span>
+          <span className="text-[var(--paper-border-strong)]">/</span>
+          <span>
+            使用标签 <strong className="text-[var(--paper-text)] font-semibold">{stats?.tags?.length || 0}</strong> 个
+          </span>
+          <span className="text-[var(--paper-border-strong)]">/</span>
+          <span>
+            累计 <strong className="text-[var(--paper-text)] font-semibold">{(stats?.totalWords || 0).toLocaleString()}</strong> 字
+          </span>
+        </div>
+      </section>
+
+      {/* 通透双栏区：左侧最近日记 + 右侧极简月历与本月进度 */}
+      <section className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_272px] gap-10 lg:gap-12 items-start">
+        {/* 左侧：最近日记（零外框，细线留白） */}
+        <div className="space-y-4 min-w-0">
+          <div className="flex items-baseline justify-between">
+            <h2 className="text-xl font-bold paper-heading text-[var(--paper-text)]">
+              最近日记
+            </h2>
+            {recentDiaries.length > 0 && (
+              <button
+                type="button"
+                onClick={() => router.push('/diary')}
+                className="text-xs sm:text-sm text-[var(--paper-text-secondary)] hover:text-[var(--paper-accent)] transition-colors cursor-pointer"
+              >
+                查看全部 →
+              </button>
+            )}
           </div>
-          <p className="text-2xl sm:text-3xl font-bold paper-num text-[var(--paper-accent)] mt-2">
-            {stats?.streak || 0}
-          </p>
-          <p className="text-xs text-[var(--paper-text-muted)] mt-1">保持节奏</p>
-        </div>
 
-        <div className="paper-card p-4 sm:p-5">
-          <div className="flex items-center justify-between text-xs text-[var(--paper-text-muted)]">
-            <span>使用标签</span>
-            <TagIcon className="w-4 h-4 text-[var(--paper-text-muted)]" />
-          </div>
-          <p className="text-2xl sm:text-3xl font-bold paper-num text-[var(--paper-text)] mt-2">
-            {stats?.tags?.length || 0}
-          </p>
-          <p className="text-xs text-[var(--paper-text-muted)] mt-1">主题分类</p>
-        </div>
-
-        <div className="paper-card p-4 sm:p-5">
-          <div className="flex items-center justify-between text-xs text-[var(--paper-text-muted)]">
-            <span>总字数</span>
-            <FileTextIcon className="w-4 h-4 text-[var(--paper-text-muted)]" />
-          </div>
-          <p className="text-2xl sm:text-3xl font-bold paper-num text-[var(--paper-text)] mt-2">
-            {formatWords(getTotalWords())}
-          </p>
-          <p className="text-xs text-[var(--paper-text-muted)] mt-1">沉淀文字</p>
-        </div>
-      </div>
-
-      {/* Recent Diaries */}
-      <div className="paper-card overflow-hidden">
-        <div className="px-5 py-4 border-b border-[var(--paper-border)] flex items-center justify-between">
-          <h2 className="text-base font-bold paper-heading text-[var(--paper-text)]">
-            最近的日记
-          </h2>
-          {recentDiaries.length > 0 && (
-            <button
-              onClick={() => router.push('/diary')}
-              className="inline-flex items-center gap-0.5 text-xs font-medium text-[var(--paper-accent)] hover:underline cursor-pointer"
-            >
-              <span>查看所有日记</span>
-              <ChevronRightIcon className="w-3.5 h-3.5" />
-            </button>
-          )}
-        </div>
-
-        <div className="divide-y divide-[var(--paper-border)]">
           {recentDiaries.length > 0 ? (
-            recentDiaries.map((diary) => {
-              const moods = normalizeList(diary.mood)
-              const weathers = normalizeList(diary.weather)
-              return (
-                <div
-                  key={diary.id}
-                  onClick={() => router.push(`/diary/${diary.id}`)}
-                  className="px-5 py-4 hover:bg-[var(--paper-surface-alt)] transition-colors cursor-pointer group"
-                >
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex-1 min-w-0 space-y-1.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <h3 className="text-base font-bold paper-heading text-[var(--paper-text)] group-hover:text-[var(--paper-accent)] transition-colors truncate">
-                          {diary.title}
-                        </h3>
-                        <span className="text-xs paper-num text-[var(--paper-text-muted)] shrink-0">
-                          {formatDate(diary.createdAt)}
-                        </span>
-                      </div>
-                      <p className="text-sm text-[var(--paper-text-secondary)] line-clamp-2 whitespace-pre-wrap leading-relaxed">
-                        {diary.content.substring(0, 120)}
-                        {diary.content.length > 120 ? '...' : ''}
-                      </p>
-                      <div className="flex flex-wrap items-center gap-1.5 pt-1">
+            <div className="divide-y divide-[var(--paper-border)]">
+              {recentDiaries.map((diary) => {
+                const moods = normalizeList(diary.mood)
+                const weathers = normalizeList(diary.weather)
+                return (
+                  <article
+                    key={diary.id}
+                    onClick={() => router.push(`/diary/${diary.id}`)}
+                    className="py-5 first:pt-2 space-y-2 cursor-pointer group hover:bg-[var(--paper-surface-hover)] -mx-3 px-3 rounded-lg transition-colors"
+                  >
+                    <div className="flex items-baseline justify-between gap-4">
+                      <h3 className="text-base sm:text-lg font-bold paper-heading text-[var(--paper-text)] group-hover:text-[var(--paper-accent)] transition-colors truncate">
+                        {diary.title}
+                      </h3>
+                      <span className="text-xs paper-num text-[var(--paper-text-muted)] shrink-0">
+                        {monthDay(diary.createdAt)}
+                      </span>
+                    </div>
+
+                    <p className="text-sm text-[var(--paper-text-secondary)] line-clamp-2 whitespace-pre-wrap leading-relaxed">
+                      {diary.content.substring(0, 120)}
+                      {diary.content.length > 120 ? '...' : ''}
+                    </p>
+
+                    {(moods.length > 0 || weathers.length > 0 || diary.tags.length > 0) && (
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-xs">
                         {moods.map((m) => {
                           const display = getTagDisplay(m, 'mood')
                           return (
-                            <span
-                              key={`m-${m}`}
-                              className="paper-pill-active inline-flex items-center gap-1 px-2 py-0.5 text-xs"
-                            >
+                            <span key={`m-${m}`} className="inline-flex items-center gap-1 text-[var(--paper-text-secondary)]">
                               <span>{display.icon}</span>
                               <span>{display.text}</span>
                             </span>
@@ -301,39 +268,33 @@ export default function DashboardPage() {
                         {weathers.map((w) => {
                           const display = getTagDisplay(w, 'weather')
                           return (
-                            <span
-                              key={`w-${w}`}
-                              className="paper-pill inline-flex items-center gap-1 px-2 py-0.5 text-xs"
-                            >
+                            <span key={`w-${w}`} className="inline-flex items-center gap-1 text-[var(--paper-text-muted)]">
                               <span>{display.icon}</span>
                               <span>{display.text}</span>
                             </span>
                           )
                         })}
                         {diary.tags.slice(0, 3).map((tag, index) => (
-                          <span
-                            key={`${tag}-${index}`}
-                            className="paper-pill inline-flex items-center px-2 py-0.5 text-xs"
-                          >
+                          <span key={`${tag}-${index}`} className="text-[var(--paper-text-muted)]">
                             #{tag}
                           </span>
                         ))}
                         {diary.tags.length > 3 && (
-                          <span className="text-xs text-[var(--paper-text-muted)]">
+                          <span className="text-[var(--paper-text-muted)]">
                             +{diary.tags.length - 3}
                           </span>
                         )}
                       </div>
-                    </div>
-                    <ChevronRightIcon className="w-4 h-4 text-[var(--paper-text-muted)] group-hover:text-[var(--paper-accent)] mt-1 shrink-0 transition-colors" />
-                  </div>
-                </div>
-              )
-            })
+                    )}
+                  </article>
+                )
+              })}
+            </div>
           ) : (
-            <div className="text-center py-12 px-4">
-              <p className="text-sm text-[var(--paper-text-muted)] mb-4">还没有日记</p>
+            <div className="py-12 text-center space-y-4">
+              <p className="text-sm text-[var(--paper-text-muted)]">还没有日记</p>
               <button
+                type="button"
                 onClick={() => router.push('/diary/new')}
                 className="paper-btn-primary px-5 py-2 text-sm cursor-pointer"
               >
@@ -342,84 +303,39 @@ export default function DashboardPage() {
             </div>
           )}
         </div>
-      </div>
 
-      {/* Quick Actions & Monthly Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
-        <div className="paper-card p-5 space-y-4">
-          <h3 className="text-base font-bold paper-heading text-[var(--paper-text)]">
-            快速操作
-          </h3>
-          <div className="grid grid-cols-2 gap-2.5">
-            <button
-              onClick={() => router.push('/diary/new')}
-              className="paper-subtle px-3.5 py-3 flex items-center gap-2.5 text-sm font-medium text-[var(--paper-accent)] hover:border-[var(--paper-accent-border)] transition-colors cursor-pointer"
-            >
-              <PenIcon className="w-4 h-4 shrink-0" />
-              <span>写新日记</span>
-            </button>
-            <button
-              onClick={() => router.push('/timeline')}
-              className="paper-subtle px-3.5 py-3 flex items-center gap-2.5 text-sm font-medium text-[var(--paper-text)] hover:border-[var(--paper-border-strong)] transition-colors cursor-pointer"
-            >
-              <TimelineIcon className="w-4 h-4 text-[var(--paper-text-muted)] shrink-0" />
-              <span>时间主线</span>
-            </button>
-            <button
-              onClick={() => router.push('/search')}
-              className="paper-subtle px-3.5 py-3 flex items-center gap-2.5 text-sm font-medium text-[var(--paper-text)] hover:border-[var(--paper-border-strong)] transition-colors cursor-pointer"
-            >
-              <SearchIcon className="w-4 h-4 text-[var(--paper-text-muted)] shrink-0" />
-              <span>搜索日记</span>
-            </button>
-            <button
-              onClick={() => router.push('/tags')}
-              className="paper-subtle px-3.5 py-3 flex items-center gap-2.5 text-sm font-medium text-[var(--paper-text)] hover:border-[var(--paper-border-strong)] transition-colors cursor-pointer"
-            >
-              <TagIcon className="w-4 h-4 text-[var(--paper-text-muted)] shrink-0" />
-              <span>管理标签</span>
-            </button>
-          </div>
-        </div>
+        {/* 右侧：极简月历 + 本月统计与进度线 */}
+        <aside className="space-y-6 lg:pt-1">
+          <MiniCalendar key={timezone} timezone={timezone} today={today} />
 
-        <div className="paper-card p-5 space-y-4">
-          <h3 className="text-base font-bold paper-heading text-[var(--paper-text)]">
-            本月统计
-          </h3>
-          <div className="space-y-3 text-sm">
-            <div className="flex justify-between items-center">
-              <span className="text-[var(--paper-text-secondary)]">本月日记</span>
-              <span className="font-semibold paper-num text-[var(--paper-text)]">
-                {monthStats.count} 篇
-              </span>
+          <div className="pt-5 border-t border-[var(--paper-border)] space-y-3 text-xs">
+            <div className="flex items-center justify-between text-[var(--paper-text-secondary)]">
+              <span>本月日记</span>
+              <span className="paper-num font-semibold text-[var(--paper-text)]">{monthCount} 篇</span>
             </div>
-            <div className="flex justify-between items-center">
-              <span className="text-[var(--paper-text-secondary)]">本月字数</span>
-              <span className="font-semibold paper-num text-[var(--paper-text)]">
-                {formatWords(monthStats.words)}
-              </span>
+            <div className="flex items-center justify-between text-[var(--paper-text-secondary)]">
+              <span>本月字数</span>
+              <span className="paper-num font-semibold text-[var(--paper-text)]">{formatWords(monthWords)}</span>
             </div>
-            <div className="flex justify-between items-center">
-              <span className="text-[var(--paper-text-secondary)]">最长连续</span>
-              <span className="font-semibold paper-num text-[var(--paper-text)]">
-                {stats?.streak || 0} 天
-              </span>
+            <div className="flex items-center justify-between text-[var(--paper-text-secondary)]">
+              <span>最长连续</span>
+              <span className="paper-num font-semibold text-[var(--paper-text)]">{stats?.streak || 0} 天</span>
             </div>
-            <div className="pt-3 border-t border-[var(--paper-border)]">
-              <div className="flex items-center justify-between text-xs text-[var(--paper-text-muted)] mb-2">
+            <div className="pt-1 space-y-1.5">
+              <div className="flex items-center justify-between text-[var(--paper-text-muted)]">
                 <span>本月进度</span>
-                <span>目标：每月 10 篇</span>
+                <span className="paper-num">目标：每月 10 篇</span>
               </div>
-              <div className="w-full bg-[var(--paper-surface-alt)] border border-[var(--paper-border)] rounded-full h-2 overflow-hidden">
+              <div className="w-full h-[3px] rounded-full bg-[var(--paper-border)] overflow-hidden">
                 <div
-                  className="bg-[var(--paper-accent)] h-full rounded-full transition-all duration-500"
+                  className="h-full rounded-full bg-[var(--paper-pine)] transition-all duration-500"
                   style={{ width: `${progressPercent}%` }}
                 />
               </div>
             </div>
           </div>
-        </div>
-      </div>
+        </aside>
+      </section>
     </div>
   )
 }

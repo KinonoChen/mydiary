@@ -19,8 +19,8 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6">
-      <div className="pb-4 border-b border-[var(--paper-border)]">
+    <div className="max-w-[720px] mx-auto">
+      <div className="pb-6 border-b border-[var(--paper-border)]">
         <h1 className="text-2xl sm:text-3xl font-bold paper-heading text-[var(--paper-text)]">
           设置
         </h1>
@@ -29,43 +29,45 @@ export default function SettingsPage() {
         </p>
       </div>
 
-      <TwoFactorSettings />
-      <DiaryPrivacy />
-      <TimezoneSettings />
+      <div className="divide-y divide-[var(--paper-border)]">
+        <TwoFactorSettings />
+        <DiaryPrivacy />
+        <TimezoneSettings />
 
-      {/* 账户信息 */}
-      <section className="paper-card p-6 space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <h3 className="text-lg font-bold paper-heading text-[var(--paper-text)]">
-            账户信息
-          </h3>
-          <button
-            type="button"
-            onClick={() => signOut({ callbackUrl: '/auth/signin' })}
-            className="paper-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs cursor-pointer"
-          >
-            <LogoutIcon className="w-3.5 h-3.5" />
-            <span>退出登录</span>
-          </button>
-        </div>
+        {/* 账户信息 */}
+        <section className="py-7 space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="text-lg font-bold paper-heading text-[var(--paper-text)]">
+              账户信息
+            </h3>
+            <button
+              type="button"
+              onClick={() => signOut({ callbackUrl: '/auth/signin' })}
+              className="paper-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs cursor-pointer"
+            >
+              <LogoutIcon className="w-3.5 h-3.5" />
+              <span>退出登录</span>
+            </button>
+          </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-          <div className="paper-subtle p-3.5">
-            <div className="text-xs text-[var(--paper-text-muted)]">邮箱</div>
-            <div className="mt-1 font-medium text-[var(--paper-text)] break-all">
-              {session.user?.email}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 text-sm">
+            <div>
+              <div className="text-xs text-[var(--paper-text-muted)]">邮箱</div>
+              <div className="mt-1 font-medium text-[var(--paper-text)] break-all">
+                {session.user?.email}
+              </div>
+            </div>
+            <div>
+              <div className="text-xs text-[var(--paper-text-muted)]">用户名</div>
+              <div className="mt-1 font-medium text-[var(--paper-text)]">
+                {session.user?.name || '未设置'}
+              </div>
             </div>
           </div>
-          <div className="paper-subtle p-3.5">
-            <div className="text-xs text-[var(--paper-text-muted)]">用户名</div>
-            <div className="mt-1 font-medium text-[var(--paper-text)]">
-              {session.user?.name || '未设置'}
-            </div>
-          </div>
-        </div>
-      </section>
+        </section>
 
-      <DeleteAccountSection userEmail={session.user?.email || ''} />
+        <DeleteAccountSection userEmail={session.user?.email || ''} />
+      </div>
     </div>
   )
 }

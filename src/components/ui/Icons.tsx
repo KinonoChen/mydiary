@@ -12,6 +12,16 @@ const base: IconProps = {
   'aria-hidden': true,
 }
 
+export function FeatherIcon(props: IconProps) {
+  return (
+    <svg {...base} strokeWidth={1.45} {...props}>
+      <path d="M20.24 3.76a6 6 0 0 0-8.49 0L5 10.5V19h8.5l6.74-6.75a6 6 0 0 0 0-8.49Z" />
+      <path d="M16 8 2 22" />
+      <path d="M17.5 15H9" />
+    </svg>
+  )
+}
+
 export function HomeIcon(props: IconProps) {
   return (
     <svg {...base} {...props}>

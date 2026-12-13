@@ -46,12 +46,12 @@ export default function DiaryPrivacy() {
   }
 
   return (
-    <section className="paper-card p-6 space-y-3 text-sm text-[var(--paper-text)]">
+    <section className="py-7 space-y-3 text-sm text-[var(--paper-text)]">
       <div className="flex flex-wrap justify-between items-center gap-2">
         <h2 className="font-bold text-lg paper-heading">标题与正文加密</h2>
         {stats === null && <span role="alert">无法读取加密状态</span>}
         {stats && (
-          <span className="paper-badge-ok px-2.5 py-0.5 text-xs font-mono font-medium">
+          <span className="paper-badge-ok px-2.5 py-0.5 text-xs paper-num font-medium">
             已加密 {stats.encrypted} / {stats.total} 篇
           </span>
         )}
@@ -65,14 +65,16 @@ export default function DiaryPrivacy() {
         </p>
       )}
       {canExport && (
-        <button
-          type="button"
-          disabled={busy}
-          onClick={download}
-          className="paper-btn-secondary px-3.5 py-2 text-xs cursor-pointer"
-        >
-          {busy ? '正在导出…' : '导出全部日记（明文 JSON）'}
-        </button>
+        <div className="pt-1">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={download}
+            className="paper-btn-secondary px-4 py-1.5 text-xs cursor-pointer"
+          >
+            {busy ? '正在导出…' : '导出全部日记（明文 JSON）'}
+          </button>
+        </div>
       )}
       {error && <p role="alert" className="text-xs text-[var(--paper-danger)]">{error}</p>}
     </section>

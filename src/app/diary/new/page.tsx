@@ -4,8 +4,9 @@ import { useState, useEffect } from 'react'
 import { useUnsavedDiary, confirmDiaryLeave } from '@/lib/use-unsaved-diary'
 import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
-import { getLocalDateString, formatDateDisplay } from '@/lib/utils'
-import { ArrowLeftIcon, CalendarIcon, ClockIcon, ShieldCheckIcon } from '@/components/ui/Icons'
+import { getLocalDateString } from '@/lib/utils'
+import { ArrowLeftIcon, ClockIcon, ShieldCheckIcon } from '@/components/ui/Icons'
+import PaperDatePicker from '@/components/ui/PaperDatePicker'
 
 interface Tag {
   id: string
@@ -48,11 +49,7 @@ export default function NewDiaryPage() {
       try {
         setIsLoadingTags(true)
         const response = await fetch('/api/tags')
-
-        if (!response.ok) {
-          throw new Error('获取标签失败')
-        }
-
+        if (!response.ok) throw new Error('获取标签失败')
         const data = await response.json()
         setTagsData({
           tags: [...data.tags.custom],
@@ -116,9 +113,7 @@ export default function NewDiaryPage() {
 
       const response = await fetch('/api/diaries', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           title: title.trim(),
           content: trimmedContent,
@@ -163,25 +158,19 @@ export default function NewDiaryPage() {
   const isToday = selectedDate === getLocalDateString()
 
   return (
-    <div className="max-w-[740px] mx-auto space-y-5">
-      {/* 顶部操作栏 */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => { if (confirmDiaryLeave()) router.back() }}
-            className="inline-flex items-center gap-1.5 text-sm text-[var(--paper-text-secondary)] hover:text-[var(--paper-text)] transition-colors cursor-pointer"
-          >
-            <ArrowLeftIcon className="w-4 h-4" />
-            <span>取消</span>
-          </button>
-          <span className="text-[var(--paper-border-strong)]">|</span>
-          <h1 className="text-lg sm:text-xl font-bold paper-heading text-[var(--paper-text)]">
-            写新日记
-          </h1>
-        </div>
+    <div className="max-w-[680px] mx-auto space-y-6">
+      {/* 极简操作条 */}
+      <div className="flex items-center justify-between gap-3 pb-4 border-b border-[var(--paper-border)]">
+        <button
+          type="button"
+          onClick={() => { if (confirmDiaryLeave()) router.back() }}
+          className="inline-flex items-center gap-1.5 text-sm text-[var(--paper-text-secondary)] hover:text-[var(--paper-text)] transition-colors cursor-pointer"
+        >
+          <ArrowLeftIcon className="w-4 h-4" />
+          <span>取消</span>
+        </button>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-4">
           <span className="hidden sm:inline-flex items-center gap-1 text-xs text-[var(--paper-ok)]">
             <ShieldCheckIcon className="w-3.5 h-3.5" />
             <span>保存自动加密</span>
@@ -190,7 +179,7 @@ export default function NewDiaryPage() {
             type="button"
             onClick={handleSubmit}
             disabled={isLoading}
-            className="paper-btn-primary px-4 py-2 text-sm cursor-pointer"
+            className="paper-btn-primary px-5 py-2 text-sm cursor-pointer"
           >
             {isLoading ? '发布中...' : '发布日记'}
           </button>
@@ -203,163 +192,139 @@ export default function NewDiaryPage() {
         </div>
       )}
 
-      {/* 纸面写作主画布 */}
-      <div className="paper-card p-5 sm:p-8 space-y-6">
-        {/* 日期快捷选择栏 */}
-        <div className="paper-subtle px-3.5 py-3 flex flex-wrap items-center gap-2.5 text-xs">
-          <label
-            htmlFor="date"
-            className="inline-flex items-center gap-1.5 font-medium text-[var(--paper-text-secondary)]"
-          >
-            <CalendarIcon className="w-3.5 h-3.5 text-[var(--paper-accent)]" />
-            <span>记录日期</span>
-          </label>
+      {/* 纯净无框素笺日期行：快捷胶囊 + 定制素笺日历选择器 */}
+      <div className="flex flex-wrap items-center gap-2.5 text-xs">
+        {[
+          { label: '今天', offset: 0 },
+          { label: '昨天', offset: -1 },
+          { label: '前天', offset: -2 },
+        ].map(({ label, offset }) => {
+          const date = new Date()
+          date.setDate(date.getDate() + offset)
+          const dateStr = getLocalDateString(date)
+          const isSelected = selectedDate === dateStr
 
-          {[
-            { label: '今天', offset: 0 },
-            { label: '昨天', offset: -1 },
-            { label: '前天', offset: -2 },
-          ].map(({ label, offset }) => {
-            const date = new Date()
-            date.setDate(date.getDate() + offset)
-            const dateStr = getLocalDateString(date)
-            const isSelected = selectedDate === dateStr
+          return (
+            <button
+              key={label}
+              type="button"
+              onClick={() => setSelectedDate(dateStr)}
+              className={`px-3 py-1 transition-colors cursor-pointer ${
+                isSelected ? 'paper-pill-active font-medium' : 'paper-pill'
+              }`}
+            >
+              {label}
+            </button>
+          )
+        })}
 
-            return (
-              <button
-                key={label}
-                type="button"
-                onClick={() => setSelectedDate(dateStr)}
-                className={`px-2.5 py-1 rounded-md font-medium transition-colors cursor-pointer ${
-                  isSelected
-                    ? 'paper-pill-active !rounded-md'
-                    : 'bg-[var(--paper-surface)] text-[var(--paper-text-secondary)] border border-[var(--paper-border)] hover:border-[var(--paper-border-strong)]'
-                }`}
-              >
-                {label}
-              </button>
-            )
-          })}
+        <PaperDatePicker
+          id="date"
+          value={selectedDate}
+          onChange={setSelectedDate}
+        />
 
-          <input
-            type="date"
-            id="date"
-            value={selectedDate}
-            onChange={(e) => setSelectedDate(e.target.value)}
-            className="paper-input px-2.5 py-1 text-xs font-mono"
-          />
+        <span className="inline-flex items-center gap-1 text-[var(--paper-text-muted)] sm:ml-auto paper-num">
+          <ClockIcon className="w-3.5 h-3.5" />
+          <span>{isToday ? '当前时间' : '22:00'}</span>
+        </span>
+      </div>
 
-          <span className="inline-flex items-center gap-1.5 text-[var(--paper-text-muted)] sm:ml-auto font-mono">
-            <span>{formatDateDisplay(selectedDate)}</span>
-            <span className="inline-flex items-center gap-1">
-              <ClockIcon className="w-3.5 h-3.5" />
-              {isToday ? '当前时间' : '22:00'}
-            </span>
-          </span>
+      {/* 无框标题 */}
+      <div>
+        <label htmlFor="title" className="sr-only">
+          标题
+        </label>
+        <input
+          type="text"
+          id="title"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="写下今天的标题..."
+          className="w-full pb-3 bg-transparent border-b border-[var(--paper-border)] focus:border-[var(--paper-accent)] focus:outline-none text-2xl sm:text-3xl font-bold paper-heading text-[var(--paper-text)] placeholder:text-[var(--paper-text-muted)] transition-colors"
+        />
+      </div>
+
+      {/* 轻量行内心情（含 Emoji）与天气（含 Emoji）多选 */}
+      <div className="space-y-3 pb-5 border-b border-[var(--paper-border)] text-xs">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[var(--paper-text-muted)] shrink-0">心情</span>
+          {isLoadingTags ? (
+            <span className="text-[var(--paper-text-muted)]">加载中...</span>
+          ) : (
+            tagsData.moods.map((moodOption) => {
+              const selected = mood.includes(moodOption.label || moodOption.value)
+              return (
+                <button
+                  key={moodOption.id}
+                  type="button"
+                  onClick={() => handleToggleSelection(moodOption, mood, setMood)}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 cursor-pointer ${
+                    selected ? 'paper-pill-active font-medium' : 'paper-pill'
+                  }`}
+                >
+                  <span>{moodOption.icon}</span>
+                  <span>{moodOption.label || moodOption.value}</span>
+                </button>
+              )
+            })
+          )}
         </div>
 
-        {/* 纸面无框衬线标题 */}
-        <div>
-          <label htmlFor="title" className="sr-only">
-            标题
-          </label>
-          <input
-            type="text"
-            id="title"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="今天发生了什么特别的事情？"
-            className="w-full pb-3 bg-transparent border-b border-[var(--paper-border)] focus:border-[var(--paper-accent)] focus:outline-none text-2xl sm:text-3xl font-bold paper-heading text-[var(--paper-text)] placeholder:text-[var(--paper-text-muted)] transition-colors"
-          />
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[var(--paper-text-muted)] shrink-0">天气</span>
+          {isLoadingTags ? (
+            <span className="text-[var(--paper-text-muted)]">加载中...</span>
+          ) : (
+            tagsData.weathers.map((weatherOption) => {
+              const selected = weather.includes(weatherOption.label || weatherOption.value)
+              return (
+                <button
+                  key={weatherOption.id}
+                  type="button"
+                  onClick={() => handleToggleSelection(weatherOption, weather, setWeather)}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 cursor-pointer ${
+                    selected ? 'paper-pill-active font-medium' : 'paper-pill'
+                  }`}
+                >
+                  <span>{weatherOption.icon}</span>
+                  <span>{weatherOption.label || weatherOption.value}</span>
+                </button>
+              )
+            })
+          )}
         </div>
+      </div>
 
-        {/* 心情（含完整 Emoji）与天气（含完整 Emoji）多选 */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pb-5 border-b border-[var(--paper-border)]">
-          <div>
-            <span className="block text-xs font-medium text-[var(--paper-text-secondary)] mb-2.5">
-              心情（可多选）
-            </span>
-            <div className="flex flex-wrap gap-2">
-              {isLoadingTags ? (
-                <span className="text-xs text-[var(--paper-text-muted)]">加载中...</span>
-              ) : (
-                tagsData.moods.map((moodOption) => {
-                  const selected = mood.includes(moodOption.label || moodOption.value)
-                  return (
-                    <button
-                      key={moodOption.id}
-                      type="button"
-                      onClick={() => handleToggleSelection(moodOption, mood, setMood)}
-                      className={`inline-flex items-center gap-1 px-3 py-1 text-xs sm:text-sm cursor-pointer ${
-                        selected ? 'paper-pill-active font-medium' : 'paper-pill'
-                      }`}
-                    >
-                      <span>{moodOption.icon}</span>
-                      <span>{moodOption.label || moodOption.value}</span>
-                    </button>
-                  )
-                })
-              )}
-            </div>
-          </div>
-
-          <div>
-            <span className="block text-xs font-medium text-[var(--paper-text-secondary)] mb-2.5">
-              天气（可多选）
-            </span>
-            <div className="flex flex-wrap gap-2">
-              {isLoadingTags ? (
-                <span className="text-xs text-[var(--paper-text-muted)]">加载中...</span>
-              ) : (
-                tagsData.weathers.map((weatherOption) => {
-                  const selected = weather.includes(weatherOption.label || weatherOption.value)
-                  return (
-                    <button
-                      key={weatherOption.id}
-                      type="button"
-                      onClick={() => handleToggleSelection(weatherOption, weather, setWeather)}
-                      className={`inline-flex items-center gap-1 px-3 py-1 text-xs sm:text-sm cursor-pointer ${
-                        selected ? 'paper-pill-active font-medium' : 'paper-pill'
-                      }`}
-                    >
-                      <span>{weatherOption.icon}</span>
-                      <span>{weatherOption.label || weatherOption.value}</span>
-                    </button>
-                  )
-                })
-              )}
-            </div>
-          </div>
+      {/* 素笺纯净书写区 */}
+      <div>
+        <label htmlFor="content" className="sr-only">
+          内容
+        </label>
+        <textarea
+          id="content"
+          value={content}
+          onChange={(e) => setContent(e.target.value)}
+          placeholder="今天你想记录什么？可以是发生的事情、内心的感受、学到的东西..."
+          rows={14}
+          className="w-full bg-transparent focus:outline-none text-[15px] sm:text-base text-[var(--paper-text)] placeholder:text-[var(--paper-text-muted)] leading-[2] resize-y min-h-[280px]"
+          onKeyDown={handleKeyDown}
+        />
+        <div className="flex items-center justify-between pt-3 border-t border-[var(--paper-border)] text-xs text-[var(--paper-text-muted)]">
+          <span>支持 Tab 键缩进</span>
+          <span className="paper-num">{content.length} 字</span>
         </div>
+      </div>
 
-        {/* 正文书写区 */}
-        <div>
-          <label htmlFor="content" className="sr-only">
-            内容
-          </label>
-          <textarea
-            id="content"
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
-            placeholder="今天你想记录什么？可以是发生的事情、内心的感受、学到的东西..."
-            rows={13}
-            className="w-full bg-transparent focus:outline-none text-[15px] sm:text-base text-[var(--paper-text)] placeholder:text-[var(--paper-text-muted)] leading-[1.95] resize-y min-h-[260px]"
-            onKeyDown={handleKeyDown}
-          />
-          <div className="flex items-center justify-between pt-3 border-t border-[var(--paper-border)] text-xs text-[var(--paper-text-muted)]">
-            <span>支持 Tab 键缩进</span>
-            <span className="font-mono tabular-nums">{content.length} 字</span>
-          </div>
-        </div>
-
-        {/* 标签选择区 */}
-        <div className="space-y-3 pt-1">
+      {/* 底部标签区 */}
+      <div className="space-y-3 text-xs">
+        {tags.length > 0 && (
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-medium text-[var(--paper-text-secondary)]">标签</span>
+            <span className="text-[var(--paper-text-muted)]">已选</span>
             {tags.map((tag) => (
               <span
                 key={tag}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-[var(--paper-accent)] text-[var(--paper-accent-fg)]"
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--paper-pine)] text-[var(--paper-pine-fg)] font-medium"
               >
                 <span>#{tag}</span>
                 <button
@@ -373,36 +338,31 @@ export default function NewDiaryPage() {
               </span>
             ))}
           </div>
+        )}
 
-          <div className="flex flex-wrap gap-2">
-            {isLoadingTags ? (
-              <span className="text-xs text-[var(--paper-text-muted)]">加载中...</span>
-            ) : (
-              tagsData.tags.map((tagOption) => {
-                const isAdded = tags.includes(tagOption.value)
-                return (
-                  <button
-                    key={tagOption.id}
-                    type="button"
-                    onClick={() => handleAddTag(tagOption.value)}
-                    disabled={isAdded}
-                    className={`px-3 py-1 text-xs cursor-pointer ${
-                      isAdded ? 'paper-pill-active opacity-55 cursor-default' : 'paper-pill'
-                    }`}
-                  >
-                    #{tagOption.value}
-                  </button>
-                )
-              })
-            )}
-          </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[var(--paper-text-muted)]">标签</span>
+          {isLoadingTags ? (
+            <span className="text-[var(--paper-text-muted)]">加载中...</span>
+          ) : (
+            tagsData.tags.map((tagOption) => {
+              const isAdded = tags.includes(tagOption.value)
+              return (
+                <button
+                  key={tagOption.id}
+                  type="button"
+                  onClick={() => handleAddTag(tagOption.value)}
+                  disabled={isAdded}
+                  className={`px-2.5 py-1 cursor-pointer ${
+                    isAdded ? 'paper-pill-active opacity-50 cursor-default' : 'paper-pill'
+                  }`}
+                >
+                  #{tagOption.value}
+                </button>
+              )
+            })
+          )}
         </div>
-      </div>
-
-      {/* 诚实的加密状态提示 */}
-      <div className="flex items-center justify-center gap-1.5 text-xs text-[var(--paper-text-muted)]">
-        <ShieldCheckIcon className="w-3.5 h-3.5 text-[var(--paper-ok)]" />
-        <span>标题与正文将在发布保存时使用 AES-256 自动加密</span>
       </div>
     </div>
   )

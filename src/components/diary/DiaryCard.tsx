@@ -1,7 +1,6 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { EditIcon, FileTextIcon, TrashIcon } from '@/components/ui/Icons'
 
 interface Diary {
   id: string
@@ -34,122 +33,100 @@ export default function DiaryCard({
   const router = useRouter()
 
   return (
-    <article className="paper-card p-5 sm:p-6 hover-lift animate-fade-in">
-      <div className="flex items-start justify-between gap-3 mb-3">
-        <div className="flex-1 min-w-0">
-          <h3
-            className="text-lg sm:text-xl font-bold paper-heading text-[var(--paper-text)] hover:text-[var(--paper-accent)] transition-colors cursor-pointer leading-snug"
-            onClick={() => router.push(`/diary/${diary.id}`)}
+    <article className="py-6 first:pt-2 hover:bg-[var(--paper-surface-hover)] -mx-4 px-4 rounded-xl transition-colors animate-fade-in">
+      <div className="flex items-baseline justify-between gap-4 mb-2">
+        <h3
+          className="text-lg sm:text-xl font-bold paper-heading text-[var(--paper-text)] hover:text-[var(--paper-accent)] transition-colors cursor-pointer leading-snug min-w-0"
+          onClick={() => router.push(`/diary/${diary.id}`)}
+        >
+          {diary.title}
+        </h3>
+
+        <div className="flex items-center gap-3 shrink-0 text-xs">
+          <span
+            className="paper-num text-[var(--paper-text-muted)]"
+            title={formatDateTime(diary.createdAt)}
           >
-            {diary.title}
-          </h3>
-
-          {/* 时间 + 天气 Emoji + 心情 Emoji */}
-          <div className="flex flex-wrap items-center gap-2 mt-2 text-xs">
-            <span
-              className="paper-num text-[var(--paper-text-muted)]"
-              title={formatDateTime(diary.createdAt)}
-            >
-              {formatRelativeTime(diary.createdAt)}
-            </span>
-
-            {diary.weather && diary.weather.length > 0 && (
-              <span className="inline-flex flex-wrap items-center gap-1.5">
-                {diary.weather.map((w) => {
-                  const weather = getTagDisplay(w, 'weather')
-                  return (
-                    <span
-                      key={w}
-                      className="paper-pill inline-flex items-center gap-1 px-2 py-0.5"
-                    >
-                      <span>{weather.icon}</span>
-                      <span>{weather.text}</span>
-                    </span>
-                  )
-                })}
-              </span>
-            )}
-
-            {diary.mood && diary.mood.length > 0 && (
-              <span className="inline-flex flex-wrap items-center gap-1.5">
-                {diary.mood.map((m) => {
-                  const mood = getTagDisplay(m, 'mood')
-                  return (
-                    <span
-                      key={m}
-                      className="paper-pill-active inline-flex items-center gap-1 px-2 py-0.5"
-                    >
-                      <span>{mood.icon}</span>
-                      <span>{mood.text}</span>
-                    </span>
-                  )
-                })}
-              </span>
-            )}
-          </div>
-        </div>
-
-        {/* 桌面端操作按钮（始终可见，克制不突兀） */}
-        <div className="hidden sm:flex items-center gap-1.5 shrink-0">
+            {formatRelativeTime(diary.createdAt)}
+          </span>
           <button
             type="button"
             onClick={onEdit}
-            title="编辑日记"
-            className="paper-btn-secondary inline-flex items-center gap-1 px-2.5 py-1.5 text-xs cursor-pointer"
+            className="hidden sm:inline text-[var(--paper-text-secondary)] hover:text-[var(--paper-accent)] transition-colors cursor-pointer"
           >
-            <EditIcon className="w-3.5 h-3.5" />
-            <span>编辑</span>
+            编辑
           </button>
           <button
             type="button"
             onClick={onDelete}
-            title="删除日记"
-            className="paper-btn-danger inline-flex items-center gap-1 px-2.5 py-1.5 text-xs cursor-pointer"
+            className="hidden sm:inline text-[var(--paper-text-muted)] hover:text-[var(--paper-danger)] transition-colors cursor-pointer"
           >
-            <TrashIcon className="w-3.5 h-3.5" />
-            <span>删除</span>
+            删除
           </button>
         </div>
       </div>
 
+      {/* 天气 Emoji 与 心情 Emoji */}
+      {((diary.mood && diary.mood.length > 0) || (diary.weather && diary.weather.length > 0)) && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2.5 text-xs">
+          {diary.mood &&
+            diary.mood.map((m) => {
+              const mood = getTagDisplay(m, 'mood')
+              return (
+                <span key={`m-${m}`} className="inline-flex items-center gap-1 text-[var(--paper-text-secondary)]">
+                  <span>{mood.icon}</span>
+                  <span>{mood.text}</span>
+                </span>
+              )
+            })}
+
+          {diary.weather &&
+            diary.weather.map((w) => {
+              const weather = getTagDisplay(w, 'weather')
+              return (
+                <span key={`w-${w}`} className="inline-flex items-center gap-1 text-[var(--paper-text-muted)]">
+                  <span>{weather.icon}</span>
+                  <span>{weather.text}</span>
+                </span>
+              )
+            })}
+        </div>
+      )}
+
       <p
         onClick={() => router.push(`/diary/${diary.id}`)}
-        className="text-sm sm:text-[15px] text-[var(--paper-text-secondary)] mb-4 line-clamp-3 whitespace-pre-wrap leading-[1.85] cursor-pointer"
+        className="text-sm sm:text-[15px] text-[var(--paper-text-secondary)] mb-3 line-clamp-3 whitespace-pre-wrap leading-[1.9] cursor-pointer"
       >
         {diary.content}
       </p>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--paper-border)]">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex flex-wrap gap-1.5">
           {diary.tags.map((tag) => (
             <span
               key={tag}
-              className="paper-pill inline-flex items-center px-2.5 py-0.5 text-xs"
+              className="paper-pill inline-flex items-center px-2.5 py-0.5"
             >
               #{tag}
             </span>
           ))}
         </div>
 
-        <div className="flex items-center gap-3 ml-auto text-xs text-[var(--paper-text-muted)]">
-          <span className="inline-flex items-center gap-1 paper-num">
-            <FileTextIcon className="w-3.5 h-3.5" />
-            约 {diary.content.length} 字
-          </span>
+        <div className="flex items-center gap-3 ml-auto text-[var(--paper-text-muted)]">
+          <span className="paper-num">约 {diary.content.length} 字</span>
 
-          {/* 手机端触屏直达编辑/删除（解决原版 hover 不可见问题） */}
-          <div className="flex sm:hidden items-center gap-2 pl-2 border-l border-[var(--paper-border)]">
+          <div className="flex sm:hidden items-center gap-3 pl-2 border-l border-[var(--paper-border)]">
             <button
               type="button"
               onClick={onEdit}
-              className="text-[var(--paper-accent)] font-medium cursor-pointer"
+              className="text-[var(--paper-text-secondary)] hover:text-[var(--paper-accent)] cursor-pointer"
             >
               编辑
             </button>
             <button
               type="button"
               onClick={onDelete}
-              className="text-[var(--paper-danger)] font-medium cursor-pointer"
+              className="text-[var(--paper-danger)] cursor-pointer"
             >
               删除
             </button>

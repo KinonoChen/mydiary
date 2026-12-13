@@ -209,31 +209,31 @@ export default function TagsPage() {
   }
 
   const renderTagsTab = () => (
-    <div className="space-y-6">
+    <div className="space-y-8 pt-2">
       <div>
-        <h3 className="text-base font-bold paper-heading text-[var(--paper-text)] mb-3">添加新标签</h3>
-        <div className="flex items-center gap-2.5">
+        <h3 className="text-sm font-medium text-[var(--paper-text-secondary)] mb-3">添加新标签</h3>
+        <div className="flex items-center gap-4">
           <input
             type="text"
             value={newTag}
             onChange={(e) => setNewTag(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleAddTag()}
-            placeholder="输入新标签"
-            className="paper-input flex-1 px-3.5 py-2 text-sm"
+            placeholder="输入新标签名称..."
+            className="paper-underline-input flex-1 py-2 text-sm"
           />
           <button
             type="button"
             onClick={handleAddTag}
             disabled={isSubmitting || !newTag.trim()}
-            className="paper-btn-primary px-4 py-2 text-sm cursor-pointer shrink-0"
+            className="paper-btn-primary px-5 py-2 text-xs sm:text-sm cursor-pointer shrink-0"
           >
             添加
           </button>
         </div>
       </div>
 
-      <div>
-        <h4 className="text-xs font-medium text-[var(--paper-text-secondary)] mb-3">
+      <div className="pt-2 border-t border-[var(--paper-border)]">
+        <h4 className="text-xs paper-num text-[var(--paper-text-muted)] mb-4">
           已有标签（{tagsData?.tags.custom.length || 0}）
         </h4>
         {tagsData?.tags.custom.length ? (
@@ -248,7 +248,7 @@ export default function TagsPage() {
                   type="button"
                   onClick={() => handleDeleteTag(tag.id, 'tag')}
                   aria-label={`删除标签 ${tag.value}`}
-                  className="text-[var(--paper-text-muted)] hover:text-[var(--paper-danger)] cursor-pointer"
+                  className="text-[var(--paper-text-muted)] hover:text-[var(--paper-danger)] transition-colors cursor-pointer"
                 >
                   ×
                 </button>
@@ -263,47 +263,49 @@ export default function TagsPage() {
   )
 
   const renderMoodTab = () => (
-    <div className="space-y-6">
-      <div className="space-y-3">
-        <h3 className="text-base font-bold paper-heading text-[var(--paper-text)]">添加新心情</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+    <div className="space-y-8 pt-2">
+      <div className="space-y-4">
+        <h3 className="text-sm font-medium text-[var(--paper-text-secondary)]">添加新心情</h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
           <input
             type="text"
             value={newMood.label}
             onChange={(e) => setNewMood({ ...newMood, label: e.target.value })}
             placeholder="心情名称 (如: 兴奋)"
-            className="paper-input px-3.5 py-2 text-sm"
+            className="paper-underline-input py-2 text-sm"
           />
           <input
             type="text"
             value={newMood.icon}
             onChange={(e) => setNewMood({ ...newMood, icon: e.target.value })}
             placeholder="Emoji 图标 (如: 🤩)"
-            className="paper-input px-3.5 py-2 text-sm"
+            className="paper-underline-input py-2 text-sm"
           />
         </div>
-        <button
-          type="button"
-          onClick={handleAddMood}
-          disabled={isSubmitting || !newMood.label.trim()}
-          className="paper-btn-primary px-4 py-2 text-sm cursor-pointer"
-        >
-          添加心情
-        </button>
+        <div>
+          <button
+            type="button"
+            onClick={handleAddMood}
+            disabled={isSubmitting || !newMood.label.trim()}
+            className="paper-btn-primary px-5 py-2 text-xs sm:text-sm cursor-pointer"
+          >
+            添加心情
+          </button>
+        </div>
       </div>
 
-      <div>
-        <h4 className="text-xs font-medium text-[var(--paper-text-secondary)] mb-3">
+      <div className="pt-2 border-t border-[var(--paper-border)]">
+        <h4 className="text-xs paper-num text-[var(--paper-text-muted)] mb-3">
           已有心情（{tagsData?.moods.custom.length || 0}）
         </h4>
         {tagsData?.moods.custom.length ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-1">
             {tagsData.moods.custom.map((mood) => (
               <div
                 key={mood.id}
-                className="paper-subtle flex items-center justify-between px-3.5 py-2.5 text-sm"
+                className="flex items-center justify-between py-2.5 border-b border-[var(--paper-border)] text-sm"
               >
-                <span className="inline-flex items-center gap-1.5 text-[var(--paper-text)]">
+                <span className="inline-flex items-center gap-2 text-[var(--paper-text)]">
                   <span>{mood.icon}</span>
                   <span>{mood.label || mood.value}</span>
                 </span>
@@ -311,7 +313,7 @@ export default function TagsPage() {
                   type="button"
                   onClick={() => handleDeleteTag(mood.id, 'mood')}
                   aria-label={`删除心情 ${mood.label || mood.value}`}
-                  className="text-[var(--paper-text-muted)] hover:text-[var(--paper-danger)] cursor-pointer"
+                  className="text-[var(--paper-text-muted)] hover:text-[var(--paper-danger)] transition-colors cursor-pointer px-1"
                 >
                   ×
                 </button>
@@ -326,47 +328,49 @@ export default function TagsPage() {
   )
 
   const renderWeatherTab = () => (
-    <div className="space-y-6">
-      <div className="space-y-3">
-        <h3 className="text-base font-bold paper-heading text-[var(--paper-text)]">添加新天气</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+    <div className="space-y-8 pt-2">
+      <div className="space-y-4">
+        <h3 className="text-sm font-medium text-[var(--paper-text-secondary)]">添加新天气</h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
           <input
             type="text"
             value={newWeather.label}
             onChange={(e) => setNewWeather({ ...newWeather, label: e.target.value })}
             placeholder="天气名称 (如: 雾天)"
-            className="paper-input px-3.5 py-2 text-sm"
+            className="paper-underline-input py-2 text-sm"
           />
           <input
             type="text"
             value={newWeather.icon}
             onChange={(e) => setNewWeather({ ...newWeather, icon: e.target.value })}
             placeholder="Emoji 图标 (如: 🌫️)"
-            className="paper-input px-3.5 py-2 text-sm"
+            className="paper-underline-input py-2 text-sm"
           />
         </div>
-        <button
-          type="button"
-          onClick={handleAddWeather}
-          disabled={isSubmitting || !newWeather.label.trim()}
-          className="paper-btn-primary px-4 py-2 text-sm cursor-pointer"
-        >
-          添加天气
-        </button>
+        <div>
+          <button
+            type="button"
+            onClick={handleAddWeather}
+            disabled={isSubmitting || !newWeather.label.trim()}
+            className="paper-btn-primary px-5 py-2 text-xs sm:text-sm cursor-pointer"
+          >
+            添加天气
+          </button>
+        </div>
       </div>
 
-      <div>
-        <h4 className="text-xs font-medium text-[var(--paper-text-secondary)] mb-3">
+      <div className="pt-2 border-t border-[var(--paper-border)]">
+        <h4 className="text-xs paper-num text-[var(--paper-text-muted)] mb-3">
           已有天气（{tagsData?.weathers.custom.length || 0}）
         </h4>
         {tagsData?.weathers.custom.length ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-1">
             {tagsData.weathers.custom.map((weather) => (
               <div
                 key={weather.id}
-                className="paper-subtle flex items-center justify-between px-3.5 py-2.5 text-sm"
+                className="flex items-center justify-between py-2.5 border-b border-[var(--paper-border)] text-sm"
               >
-                <span className="inline-flex items-center gap-1.5 text-[var(--paper-text)]">
+                <span className="inline-flex items-center gap-2 text-[var(--paper-text)]">
                   <span>{weather.icon}</span>
                   <span>{weather.label || weather.value}</span>
                 </span>
@@ -374,7 +378,7 @@ export default function TagsPage() {
                   type="button"
                   onClick={() => handleDeleteTag(weather.id, 'weather')}
                   aria-label={`删除天气 ${weather.label || weather.value}`}
-                  className="text-[var(--paper-text-muted)] hover:text-[var(--paper-danger)] cursor-pointer"
+                  className="text-[var(--paper-text-muted)] hover:text-[var(--paper-danger)] transition-colors cursor-pointer px-1"
                 >
                   ×
                 </button>
@@ -397,8 +401,8 @@ export default function TagsPage() {
   }
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6">
-      <div className="pb-4 border-b border-[var(--paper-border)]">
+    <div className="max-w-[760px] mx-auto space-y-6">
+      <div>
         <h1 className="text-2xl sm:text-3xl font-bold paper-heading text-[var(--paper-text)]">
           标签管理
         </h1>
@@ -411,28 +415,36 @@ export default function TagsPage() {
         <div className="text-center py-12 text-sm text-[var(--paper-text-muted)]">加载中...</div>
       ) : (
         <>
-          <div className="inline-flex items-center p-1 rounded-xl bg-[var(--paper-surface-alt)] border border-[var(--paper-border)]">
+          {/* 与顶部导航一致的细下划线分段栏 */}
+          <div className="flex items-center gap-8 border-b border-[var(--paper-border)]">
             {[
-              { id: 'tag' as const, label: '标签' },
-              { id: 'mood' as const, label: '心情' },
-              { id: 'weather' as const, label: '天气' },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
-                  activeTab === tab.id
-                    ? 'bg-[var(--paper-surface)] text-[var(--paper-accent)] shadow-[var(--paper-shadow-sm)]'
-                    : 'text-[var(--paper-text-secondary)] hover:text-[var(--paper-text)]'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
+              { id: 'tag' as const, label: '标签', count: tagsData?.tags.custom.length || 0 },
+              { id: 'mood' as const, label: '心情', count: tagsData?.moods.custom.length || 0 },
+              { id: 'weather' as const, label: '天气', count: tagsData?.weathers.custom.length || 0 },
+            ].map((tab) => {
+              const active = activeTab === tab.id
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`relative pb-3 text-sm transition-colors cursor-pointer inline-flex items-baseline gap-1.5 ${
+                    active
+                      ? 'text-[var(--paper-text)] font-medium'
+                      : 'text-[var(--paper-text-muted)] hover:text-[var(--paper-text)]'
+                  }`}
+                >
+                  <span>{tab.label}</span>
+                  <span className="text-xs paper-num opacity-70">{tab.count}</span>
+                  {active && (
+                    <span className="absolute bottom-0 inset-x-0 h-[2px] rounded-full bg-[var(--paper-accent)]" />
+                  )}
+                </button>
+              )
+            })}
           </div>
 
-          <div className="paper-card p-5 sm:p-6">
+          <div>
             {activeTab === 'tag' && renderTagsTab()}
             {activeTab === 'mood' && renderMoodTab()}
             {activeTab === 'weather' && renderWeatherTab()}

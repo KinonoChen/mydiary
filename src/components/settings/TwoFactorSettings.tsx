@@ -74,10 +74,10 @@ export default function TwoFactorSettings() {
     }
   }
 
-  const input = 'paper-input block w-full mt-2 px-3 py-2 text-sm'
-  const primary = 'paper-btn-primary px-4 py-2 text-sm cursor-pointer'
+  const input = 'paper-input block w-full max-w-md mt-2 px-3 py-2 text-sm'
+  const primary = 'paper-btn-primary px-5 py-2 text-sm cursor-pointer'
   return (
-    <section className="paper-card p-6 text-sm space-y-4 text-[var(--paper-text)]">
+    <section className="py-7 text-sm space-y-4 text-[var(--paper-text)]">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-bold paper-heading">双重验证</h2>
         {status && (
@@ -136,13 +136,13 @@ export default function TwoFactorSettings() {
               pattern={setup ? '[0-9]{6}' : undefined} maxLength={setup ? 6 : 30}
               className={input} value={code} onChange={e => setCode(e.target.value)} />
           </label>}
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
             <button disabled={busy} className={primary}>{busy ? '验证中…' : actions[action]}</button>
             <button disabled={busy} type="button" onClick={() => reset()} className="paper-btn-secondary px-4 py-2 text-sm cursor-pointer">取消</button>
           </div>
         </form>
       ) : status && (status.enabled ? <>
-        <p className="text-[var(--paper-text-secondary)]">重新登录时需输入动态码。剩余恢复码 <span className="font-mono font-semibold text-[var(--paper-text)]">{status.remaining}</span> 个。</p>
+        <p className="text-[var(--paper-text-secondary)]">重新登录时需输入动态码。剩余恢复码 <span className="paper-num font-semibold text-[var(--paper-text)]">{status.remaining}</span> 个。</p>
         <div className="flex items-start gap-5 border-y border-[var(--paper-border)] py-4">
           <div className="flex-1">
             <h3 id="browser-lock" className="font-medium text-[var(--paper-text)]">新开标签页时验证动态码</h3>
@@ -152,14 +152,14 @@ export default function TwoFactorSettings() {
           </div>
           <button type="button" role="switch" aria-labelledby="browser-lock" aria-checked={status.browserLock}
             onClick={() => reset(status.browserLock ? 'unlock' : 'lock')}
-            className={'rounded-full w-11 h-6 p-1 transition-colors cursor-pointer shrink-0 ' + (status.browserLock ? 'bg-[var(--paper-accent)]' : 'bg-[var(--paper-border-strong)]')}>
+            className={'rounded-full w-11 h-6 p-1 transition-colors cursor-pointer shrink-0 ' + (status.browserLock ? 'bg-[var(--paper-pine)]' : 'bg-[var(--paper-border-strong)]')}>
             <span className={'block w-4 h-4 bg-white rounded-full transition-transform shadow-sm ' + (status.browserLock ? 'translate-x-5' : '')} />
           </button>
         </div>
         {status.lastCodeLogin && <p role="alert" className="font-medium text-[var(--paper-warn)]">
           你刚用完最后一个恢复码。请在登录后 5 分钟内用当前密码重新生成恢复码。
         </p>}
-        <div className="flex flex-wrap gap-4 text-[var(--paper-accent)]">
+        <div className="flex flex-wrap gap-5 text-[var(--paper-accent)]">
           <button type="button" className="hover:underline cursor-pointer font-medium" onClick={() => reset('renew')}>{actions.renew}</button>
           <button type="button" className="hover:underline cursor-pointer font-medium" onClick={() => reset('revoke')}>{actions.revoke}</button>
           <button type="button" className="text-[var(--paper-danger)] hover:underline cursor-pointer font-medium" onClick={() => reset('disable')}>{actions.disable}</button>

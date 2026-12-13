@@ -127,32 +127,29 @@ export function Skeleton({
 
 export function CardSkeleton() {
   return (
-    <div className="paper-card p-6 animate-fade-in">
-      <div className="flex items-start justify-between mb-4">
+    <div className="py-5 border-b border-[var(--paper-border)] animate-fade-in">
+      <div className="flex items-start justify-between mb-3">
         <div className="flex-1">
-          <Skeleton className="h-6 w-2/3 mb-2" variant="text" />
+          <Skeleton className="h-5 w-2/3 mb-2" variant="text" />
           <div className="flex items-center gap-3">
-            <Skeleton className="h-4 w-20" variant="text" />
-            <Skeleton className="h-4 w-16" variant="text" />
+            <Skeleton className="h-3.5 w-20" variant="text" />
+            <Skeleton className="h-3.5 w-16" variant="text" />
           </div>
         </div>
-        <div className="flex space-x-2">
-          <Skeleton className="h-7 w-12" />
-          <Skeleton className="h-7 w-12" />
-        </div>
+        <Skeleton className="h-3.5 w-16" variant="text" />
       </div>
 
-      <div className="space-y-2 mb-4">
-        <Skeleton className="h-4 w-full" variant="text" />
-        <Skeleton className="h-4 w-5/6" variant="text" />
+      <div className="space-y-2 mb-3">
+        <Skeleton className="h-3.5 w-full" variant="text" />
+        <Skeleton className="h-3.5 w-5/6" variant="text" />
       </div>
 
-      <div className="flex items-center justify-between pt-3 border-t border-[var(--paper-border)]">
+      <div className="flex items-center justify-between pt-1">
         <div className="flex gap-2">
           <Skeleton className="h-5 w-14 rounded-full" />
           <Skeleton className="h-5 w-16 rounded-full" />
         </div>
-        <Skeleton className="h-4 w-16" variant="text" />
+        <Skeleton className="h-3.5 w-14" variant="text" />
       </div>
     </div>
   )
@@ -160,7 +157,7 @@ export function CardSkeleton() {
 
 export function ListSkeleton({ count = 3 }: { count?: number }) {
   return (
-    <div className="space-y-4">
+    <div>
       {Array.from({ length: count }).map((_, index) => (
         <CardSkeleton key={index} />
       ))}

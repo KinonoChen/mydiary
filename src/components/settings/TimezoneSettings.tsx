@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { ChevronDownIcon } from '@/components/ui/Icons'
 import {
   COMMON_TIMEZONES,
   getCurrentTimezone,
@@ -46,7 +47,7 @@ export default function TimezoneSettings() {
 
   if (isLoading) {
     return (
-      <section className="paper-card p-6">
+      <section className="py-7">
         <h3 className="text-lg font-bold paper-heading text-[var(--paper-text)] mb-3">
           时区设置
         </h3>
@@ -56,63 +57,70 @@ export default function TimezoneSettings() {
   }
 
   return (
-    <section className="paper-card p-6 space-y-4 text-sm">
-      <h3 className="text-lg font-bold paper-heading text-[var(--paper-text)]">
-        时区设置
-      </h3>
+    <section className="py-7 space-y-4 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 className="text-lg font-bold paper-heading text-[var(--paper-text)]">
+          时区设置
+        </h3>
 
-      <div className="flex items-center gap-2.5">
-        <input
-          type="checkbox"
-          id="auto-detect"
-          checked={autoDetect}
-          onChange={(e) => handleAutoDetectChange(e.target.checked)}
-          className="h-4 w-4 rounded accent-[var(--paper-accent)] cursor-pointer"
-        />
-        <label htmlFor="auto-detect" className="text-[var(--paper-text-secondary)] cursor-pointer">
-          自动检测时区
+        <label htmlFor="auto-detect" className="inline-flex items-center gap-2 text-xs text-[var(--paper-text-secondary)] cursor-pointer">
+          <input
+            type="checkbox"
+            id="auto-detect"
+            checked={autoDetect}
+            onChange={(e) => handleAutoDetectChange(e.target.checked)}
+            className="h-4 w-4 rounded accent-[var(--paper-pine)] cursor-pointer"
+          />
+          <span>自动检测时区</span>
         </label>
       </div>
 
-      <div className="paper-subtle p-3.5 space-y-1">
-        <div className="text-xs text-[var(--paper-text-muted)]">当前时区</div>
-        <div className="font-medium text-[var(--paper-text)]">
-          {getTimezoneDisplayName(currentTimezone)}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <div className="text-xs text-[var(--paper-text-muted)]">当前时区</div>
+          <div className="mt-1 font-medium text-[var(--paper-text)]">
+            {getTimezoneDisplayName(currentTimezone)}
+          </div>
         </div>
-        <div className="text-xs font-mono text-[var(--paper-text-muted)]">
-          当前时间：
-          {new Date().toLocaleString('zh-CN', {
-            timeZone: currentTimezone,
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit',
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit',
-          })}
+        <div>
+          <div className="text-xs text-[var(--paper-text-muted)]">当前时间</div>
+          <div className="mt-1 paper-num text-[var(--paper-text-secondary)]">
+            {new Date().toLocaleString('zh-CN', {
+              timeZone: currentTimezone,
+              year: 'numeric',
+              month: '2-digit',
+              day: '2-digit',
+              hour: '2-digit',
+              minute: '2-digit',
+              second: '2-digit',
+            })}
+          </div>
         </div>
       </div>
 
       {!autoDetect && (
-        <div>
+        <div className="max-w-sm">
           <label
             htmlFor="timezone-select"
-            className="block text-xs font-medium text-[var(--paper-text-secondary)] mb-2"
+            className="block text-xs text-[var(--paper-text-muted)] mb-1.5"
           >
             选择时区
           </label>
-          <select
-            id="timezone-select"
-            value={currentTimezone}
-            onChange={(e) => handleTimezoneChange(e.target.value)}
-            className="paper-input w-full px-3 py-2 text-sm"
-          >
-            {COMMON_TIMEZONES.map((tz) => (
-              <option key={tz.value} value={tz.value}>
-                {tz.label}
-              </option>
-            ))}
-          </select>
+          <div className="relative">
+            <select
+              id="timezone-select"
+              value={currentTimezone}
+              onChange={(e) => handleTimezoneChange(e.target.value)}
+              className="paper-underline-input appearance-none w-full pr-6 py-1.5 text-sm cursor-pointer bg-[var(--paper-bg)]"
+            >
+              {COMMON_TIMEZONES.map((tz) => (
+                <option key={tz.value} value={tz.value}>
+                  {tz.label}
+                </option>
+              ))}
+            </select>
+            <ChevronDownIcon className="w-3.5 h-3.5 text-[var(--paper-text-muted)] pointer-events-none absolute right-0.5 top-1/2 -translate-y-1/2" />
+          </div>
         </div>
       )}
 

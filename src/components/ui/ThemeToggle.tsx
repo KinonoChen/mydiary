@@ -48,11 +48,11 @@ export default function ThemeToggle({ className = '' }: { className?: string }) 
     <button
       type="button"
       onClick={toggle}
-      aria-label={dark ? '切换到日间宣纸模式' : '切换到夜间暖墨模式'}
-      title={dark ? '日间宣纸' : '夜间暖墨'}
-      className={`inline-flex items-center justify-center rounded-lg border border-[var(--paper-border)] bg-[var(--paper-surface)] p-2 text-[var(--paper-text-secondary)] hover:border-[var(--paper-border-strong)] hover:text-[var(--paper-text)] transition-colors cursor-pointer ${className}`}
+      aria-label={dark ? '切换到日间素笺模式' : '切换到夜间松墨模式'}
+      title={dark ? '日间素笺' : '夜间松墨'}
+      className={`inline-flex items-center justify-center rounded-full p-2 text-[var(--paper-text-secondary)] hover:bg-[var(--paper-surface-hover)] hover:text-[var(--paper-text)] transition-colors cursor-pointer ${className}`}
     >
-      {dark ? <SunIcon className="w-4 h-4" /> : <MoonIcon className="w-4 h-4" />}
+      {dark ? <SunIcon className="w-[18px] h-[18px]" /> : <MoonIcon className="w-[18px] h-[18px]" />}
     </button>
   )
 }
