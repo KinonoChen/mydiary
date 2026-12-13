@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getUnlockedSession } from '@/lib/unlocked-session'
 import { prisma } from '@/lib/prisma'
 import { isMobileExport } from '@/lib/diary-export'
+import { annotationsAvailable, readAnnotations } from '@/lib/diary-annotations'
 
 function checkExport(request: NextRequest) {
   const mobile = isMobileExport(
@@ -98,8 +99,10 @@ export async function POST(request: NextRequest) {
         })
 
         // 处理导出数据
+        const selectedNotes = await annotationsAvailable() ? await readAnnotations(user.id, diaryIds) : null
         const processedExportData = exportDiaries.map(diary => ({
           ...diary,
+          annotations: selectedNotes?.get(diary.id) ?? [],
           title: decryptTitle(user.id, diary.id, diary.title),
           content: decryptContent(user.id, diary.id, diary.content),
           tags: diary.tags ? JSON.parse(diary.tags) : [],
@@ -173,8 +176,10 @@ export async function GET(request: NextRequest) {
     })
 
     // 处理导出数据
+    const notes = await annotationsAvailable() ? await readAnnotations(user.id) : null
     const processedDiaries = allDiaries.map(diary => ({
       ...diary,
+      annotations: notes?.get(diary.id) ?? [],
       title: decryptTitle(user.id, diary.id, diary.title),
       content: decryptContent(user.id, diary.id, diary.content),
       tags: diary.tags ? JSON.parse(diary.tags) : [],
@@ -184,7 +189,7 @@ export async function GET(request: NextRequest) {
 
     if (format === 'csv') {
       // 生成CSV格式
-      const csvHeaders = ['ID', 'Title', 'Content', 'Tags', 'Mood', 'Weather', 'Created At', 'Updated At']
+      const csvHeaders = ['ID', 'Title', 'Content', 'Tags', 'Mood', 'Weather', 'Created At', 'Updated At', 'Annotations']
       const csvRows = processedDiaries.map(diary => [
         diary.id,
         `"${diary.title.replace(/"/g, '""')}"`,
@@ -193,7 +198,8 @@ export async function GET(request: NextRequest) {
         diary.mood || '',
         diary.weather || '',
         diary.createdAt,
-        diary.updatedAt
+        diary.updatedAt,
+        `"${JSON.stringify(diary.annotations).replace(/"/g, '""')}"`
       ])
 
       const csvContent = [csvHeaders.join(','), ...csvRows.map(row => row.join(','))].join('\n')

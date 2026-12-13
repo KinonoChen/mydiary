@@ -2,6 +2,34 @@ import { decryptTitle, encryptTitle, decryptContent, encryptContent } from '@/li
 import { NextRequest, NextResponse } from 'next/server'
 import { getUnlockedSession } from '@/lib/unlocked-session'
 import { prisma } from '@/lib/prisma'
+import { isValidTimezone } from '@/lib/timezone-server'
+
+async function adjacentDays(userId: string, createdAt: Date, timeZone: string) {
+  const format = new Intl.DateTimeFormat('sv-SE', { timeZone })
+  const currentDay = format.format(createdAt)
+
+  // 从当前时间向两侧找，跳过同一当地日期的其他记录，无需假设每天恰好 24 小时。
+  async function nearest(direction: 'asc' | 'desc') {
+    let cursor = createdAt
+    const take = 12
+    for (;;) {
+      const rows = await prisma.diary.findMany({
+        where: { userId, createdAt: direction === 'asc' ? { gt: cursor } : { lt: cursor } },
+        orderBy: [{ createdAt: direction }, { id: 'asc' }],
+        select: { id: true, createdAt: true },
+        take,
+      })
+      for (const row of rows) {
+        const date = format.format(row.createdAt)
+        if (date !== currentDay) return { id: row.id, date }
+      }
+      if (rows.length < take) return null
+      cursor = rows[rows.length - 1].createdAt
+    }
+  }
+  const [previous, next] = await Promise.all([nearest('desc'), nearest('asc')])
+  return { previous, next }
+}
 
 // GET /api/diaries/[id] - 根据ID获取单个日记
 export async function GET(
@@ -17,6 +45,10 @@ export async function GET(
 
     const params = await context.params
     const diaryId = params.id
+    const timeZone = request.nextUrl.searchParams.get('timezone')
+    if (timeZone !== null && !isValidTimezone(timeZone)) {
+      return NextResponse.json({ error: 'Invalid timezone' }, { status: 400 })
+    }
 
     // 查找用户
     const user = await prisma.user.findUnique({
@@ -55,6 +87,7 @@ export async function GET(
     // 处理tags字段
     const processedDiary = {
       ...diary,
+      adjacent: timeZone ? await adjacentDays(user.id, diary.createdAt, timeZone) : undefined,
       title: decryptTitle(user.id, diary.id, diary.title),
       content: decryptContent(user.id, diary.id, diary.content),
       tags: diary.tags ? JSON.parse(diary.tags) : [],

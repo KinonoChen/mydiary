@@ -57,6 +57,15 @@ export function PenIcon(props: IconProps) {
   )
 }
 
+export function ShuffleIcon(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M3 6h2.5c5.5 0 7.5 12 13 12H21m-3-3 3 3-3 3" />
+      <path d="M3 18h2.5c2 0 3.5-1.5 5-3.6m3-4.8C15 7.5 16.5 6 18.5 6H21m-3-3 3 3-3 3" />
+    </svg>
+  )
+}
+
 export function SearchIcon(props: IconProps) {
   return (
     <svg {...base} {...props}>

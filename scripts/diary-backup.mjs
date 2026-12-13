@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process'
 import { createPrivateKey } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync, renameSync, unlinkSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { decryptContent, encryptContent, decryptTitle, encryptTitle } from '../src/lib/diary-crypto.mjs'
+import { decryptContent, encryptContent, decryptTitle, encryptTitle, decryptAnnotation } from '../src/lib/diary-crypto.mjs'
 
 function sql(db, statement, readonly = true) {
   const result = spawnSync('sqlite3', ['-batch', '-bail', '-json', '-init',
@@ -17,10 +17,27 @@ function sql(db, statement, readonly = true) {
 const quote = value => "'" + value.replaceAll("'", "''") + "'"
 const read = db => JSON.parse(sql(db, 'SELECT * FROM diaries ORDER BY id;') || '[]')
 
+function readAnnotations(db, privateKey, verifyServer = false) {
+  const notes = new Map()
+  if (!sql(db, "SELECT name FROM sqlite_master WHERE type='table' AND name='diary_annotations';")) return notes
+  const rows = JSON.parse(sql(db, `SELECT a.*, d.userId FROM diary_annotations a
+    LEFT JOIN diaries d ON a.diaryId = d.id ORDER BY a.createdAt, a.id;`) || '[]')
+  for (const { userId, diaryId, id, content, createdAt, updatedAt } of rows) {
+    const text = decryptAnnotation(userId, diaryId, id, content, privateKey)
+    if (verifyServer && text !== decryptAnnotation(userId, diaryId, id, content)) throw new Error('批注恢复验证失败')
+    const entries = notes.get(diaryId) ?? []
+    entries.push({ id, createdAt, updatedAt, content: text })
+    notes.set(diaryId, entries)
+  }
+  return notes
+}
+
 function recover(source, keyFile, output) {
   const privateKey = createPrivateKey(readFileSync(keyFile))
+  const notes = readAnnotations(source, privateKey)
   const rows = read(source).map(row => ({
     ...row, title: decryptTitle(row.userId, row.id, row.title, privateKey),
+    annotations: notes.get(row.id) ?? [],
     content: decryptContent(row.userId, row.id, row.content, privateKey)
   }))
   writeFileSync(output, JSON.stringify(rows, null, 2), { flag: 'wx', mode: 0o600 })
@@ -67,6 +84,7 @@ function encryptCopy(source, directory, keyFile) {
         throw new Error('恢复验证失败')
       }
     }
+    readAnnotations(tmp, privateKey, true)
     renameSync(tmp, join(directory, 'encrypted.db'))
     console.log('已加密 ' + updates.length + ' 篇，双密钥校验通过 ' + after.length + ' 篇。源库未修改。')
   } catch (error) {

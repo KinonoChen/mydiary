@@ -22,7 +22,7 @@ export default function DiaryPrivacy() {
 
   async function download() {
     if (!canExport) return
-    if (!window.confirm('文件将包含此账号全部日记的明文。请确认下载位置安全。')) return
+    if (!window.confirm('文件将包含此账号全部日记和批注的明文。请确认下载位置安全。')) return
     setBusy(true)
     setError('')
     try {
@@ -57,7 +57,7 @@ export default function DiaryPrivacy() {
         )}
       </div>
       <p className="text-[var(--paper-text-secondary)]">
-        新建或编辑保存时加密标题和正文。标签、心情、天气和日期仍以明文保存。
+        标题、正文和批注分别加密保存。标签、心情、天气和日期仍以明文保存。
       </p>
       {stats && stats.encrypted < stats.total && (
         <p className="text-xs text-[var(--paper-warn)]">

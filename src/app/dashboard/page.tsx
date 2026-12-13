@@ -7,6 +7,8 @@ import { getCurrentTimezone, isValidTimezone } from '@/lib/timezone-client'
 import { PenIcon } from '@/components/ui/Icons'
 import ZenSketch from '@/components/ui/ZenSketch'
 import MiniCalendar from '@/components/dashboard/MiniCalendar'
+import OnThisDay from '@/components/dashboard/OnThisDay'
+import RandomDiaryButton from '@/components/diary/RandomDiaryButton'
 
 interface DiaryStats {
   total: number
@@ -66,10 +68,23 @@ export default function DashboardPage() {
   const [recentDiaries, setRecentDiaries] = useState<Diary[]>([])
   const preferredTimezone = getCurrentTimezone()
   const timezone = isValidTimezone(preferredTimezone) ? preferredTimezone : 'UTC'
+  const [now, setNow] = useState(() => new Date())
+  const date = new Intl.DateTimeFormat('sv-SE', { timeZone: timezone })
+  const today = date.format(now)
   const [userMoods, setUserMoods] = useState<UserTag[]>([])
   const [userWeathers, setUserWeathers] = useState<UserTag[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    const refresh = () => setNow(new Date())
+    const timer = window.setInterval(refresh, 60_000)
+    window.addEventListener('focus', refresh)
+    return () => {
+      window.clearInterval(timer)
+      window.removeEventListener('focus', refresh)
+    }
+  }, [])
 
   useEffect(() => {
     if (!session) return
@@ -111,7 +126,7 @@ export default function DashboardPage() {
 
     Promise.all([fetchStats(), fetchRecentDiaries(), fetchTags()])
       .finally(() => setLoading(false))
-  }, [session, timezone])
+  }, [session, timezone, today])
 
   const formatWords = (words: number) => {
     if (words >= 10000) return `${(words / 10000).toFixed(1)}万`
@@ -153,9 +168,6 @@ export default function DashboardPage() {
   const monthWords = stats?.currentMonthWords || 0
   const progressPercent = Math.min((monthCount / 10) * 100, 100)
 
-  const now = new Date()
-  const date = new Intl.DateTimeFormat('sv-SE', { timeZone: timezone })
-  const today = date.format(now)
   const [year, month, day] = today.split('-').map(Number)
   const todayLabel = `${year} 年 ${month} 月 ${day} 日 · ${now.toLocaleDateString('zh-CN', { timeZone: timezone, weekday: 'long' })}`
   const monthDay = (timestamp: string) => {
@@ -175,7 +187,7 @@ export default function DashboardPage() {
             <h1 className="text-3xl sm:text-4xl font-bold paper-heading text-[var(--paper-text)] tracking-tight">
               {getGreeting(now, timezone)}，{session?.user?.name || '朋友'}
             </h1>
-            <div className="pt-1">
+            <div className="flex flex-wrap items-center gap-3 pt-1">
               <button
                 type="button"
                 onClick={() => router.push('/diary/new')}
@@ -184,6 +196,7 @@ export default function DashboardPage() {
                 <PenIcon className="w-4 h-4" />
                 <span>写日记</span>
               </button>
+              {!!stats?.total && <RandomDiaryButton />}
             </div>
           </div>
 
@@ -214,6 +227,10 @@ export default function DashboardPage() {
       <section className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_272px] gap-10 lg:gap-12 items-start">
         {/* 左侧：最近日记（零外框，细线留白） */}
         <div className="space-y-4 min-w-0">
+          {session?.user.id && (
+            <OnThisDay key={`${session.user.id}:${timezone}:${today}`}
+              userId={session.user.id} timezone={timezone} today={today} />
+          )}
           <div className="flex items-baseline justify-between">
             <h2 className="text-xl font-bold paper-heading text-[var(--paper-text)]">
               最近日记
@@ -306,7 +323,7 @@ export default function DashboardPage() {
 
         {/* 右侧：极简月历 + 本月统计与进度线 */}
         <aside className="space-y-6 lg:pt-1">
-          <MiniCalendar key={timezone} timezone={timezone} today={today} />
+          <MiniCalendar key={`${timezone}:${today}`} timezone={timezone} today={today} />
 
           <div className="pt-5 border-t border-[var(--paper-border)] space-y-3 text-xs">
             <div className="flex items-center justify-between text-[var(--paper-text-secondary)]">

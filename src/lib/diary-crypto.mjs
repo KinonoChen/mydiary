@@ -4,6 +4,7 @@ import {
 
 const bodyPrefix = 'mydiary:enc:v1:'
 const titlePrefix = 'mydiary:enc:title:v1:'
+const annotationPrefix = 'mydiary:enc:annotation:v1:'
 const encode = bytes => bytes.toString('base64url')
 function decode(value) {
   const bytes = Buffer.from(value, 'base64url')
@@ -69,3 +70,11 @@ export const encryptContent = (userId, id, text) => encryptField(bodyPrefix, use
 export const decryptContent = (userId, id, text, privateKey) => decryptField(bodyPrefix, userId, id, text, privateKey)
 export const encryptTitle = (userId, id, text) => encryptField(titlePrefix, userId, id, text)
 export const decryptTitle = (userId, id, text, privateKey) => decryptField(titlePrefix, userId, id, text, privateKey)
+
+// 批注没有历史明文格式，拒绝明文和从其他日记移入的密文。
+export const encryptAnnotation = (userId, diaryId, id, text) =>
+  encryptField(annotationPrefix, userId, [diaryId, id], text)
+export function decryptAnnotation(userId, diaryId, id, text, privateKey) {
+  if (!text.startsWith(annotationPrefix)) throw new Error('Invalid annotation')
+  return decryptField(annotationPrefix, userId, [diaryId, id], text, privateKey)
+}

@@ -4,7 +4,11 @@ import { useEffect, useState, use } from 'react'
 import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { formatDateTime, formatFullDateTime } from '@/lib/utils'
-import { ArrowLeftIcon } from '@/components/ui/Icons'
+import { ArrowLeftIcon, ChevronRightIcon } from '@/components/ui/Icons'
+import { getCurrentTimezone, isValidTimezone } from '@/lib/timezone-client'
+import DiaryAnnotations from '@/components/diary/DiaryAnnotations'
+import RandomDiaryButton from '@/components/diary/RandomDiaryButton'
+import { confirmDiaryLeave } from '@/lib/use-unsaved-diary'
 
 interface Tag {
   id: string
@@ -13,6 +17,8 @@ interface Tag {
   label: string | null
   icon: string | null
 }
+
+type DayLink = { id: string; date: string } | null
 
 interface Diary {
   id: string
@@ -23,6 +29,7 @@ interface Diary {
   weather?: string[]
   createdAt: string
   updatedAt: string
+  adjacent: { previous: DayLink; next: DayLink }
 }
 
 export default function DiaryDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -32,6 +39,9 @@ export default function DiaryDetailPage({ params }: { params: Promise<{ id: stri
   const [error, setError] = useState<string | null>(null)
   const router = useRouter()
   const { data: session } = useSession()
+  const userId = session?.user.id
+  const preferred = getCurrentTimezone()
+  const timeZone = isValidTimezone(preferred) ? preferred : 'UTC'
 
   const [userMoods, setUserMoods] = useState<Tag[]>([])
   const [userWeathers, setUserWeathers] = useState<Tag[]>([])
@@ -71,34 +81,40 @@ export default function DiaryDetailPage({ params }: { params: Promise<{ id: stri
   }
 
   useEffect(() => {
-    if (!session) return
+    if (!userId) return
+    const controller = new AbortController()
     const loadDiary = async () => {
       try {
         setLoading(true)
-        const response = await fetch(`/api/diaries/${resolvedParams.id}`)
+        setError(null)
+        const query = new URLSearchParams({ timezone: timeZone })
+        const response = await fetch(`/api/diaries/${resolvedParams.id}?${query}`, { signal: controller.signal })
 
         if (!response.ok) {
           if (response.status === 404) throw new Error('日记不存在')
           throw new Error('获取日记失败')
         }
 
-        setDiary(await response.json())
+        const data = await response.json()
+        if (!controller.signal.aborted) setDiary(data)
       } catch (err) {
+        if (controller.signal.aborted) return
         console.error('Error fetching diary:', err)
         setError(err instanceof Error ? err.message : '获取日记失败')
       } finally {
-        setLoading(false)
+        if (!controller.signal.aborted) setLoading(false)
       }
     }
     loadDiary()
-  }, [session, resolvedParams.id])
+    return () => controller.abort()
+  }, [userId, resolvedParams.id, timeZone])
 
   const handleEdit = () => {
     router.push(`/diary/edit/${resolvedParams.id}`)
   }
 
   const handleDelete = async () => {
-    if (!confirm('确定要删除这篇日记吗？删除后无法恢复。')) return
+    if (!confirm('确定要删除这篇日记及其全部批注吗？删除后无法恢复。')) return
 
     try {
       const response = await fetch(`/api/diaries/${resolvedParams.id}`, { method: 'DELETE' })
@@ -133,13 +149,30 @@ export default function DiaryDetailPage({ params }: { params: Promise<{ id: stri
     )
   }
 
+  function dayButton(direction: 'previous' | 'next', target: DayLink) {
+    const previous = direction === 'previous'
+    return (
+      <button
+        type="button"
+        disabled={!target}
+        title={target?.date ?? (previous ? '没有更早的日记' : '没有更晚的日记')}
+        onClick={() => target && confirmDiaryLeave(() => router.push('/diary/' + encodeURIComponent(target.id)))}
+        className="inline-flex items-center gap-1 py-3 whitespace-nowrap text-[var(--paper-text-secondary)] enabled:hover:text-[var(--paper-accent)] enabled:cursor-pointer disabled:opacity-40"
+      >
+        {previous && <ChevronRightIcon className="w-4 h-4 rotate-180" />}
+        {previous ? '前一天' : '后一天'}
+        {!previous && <ChevronRightIcon className="w-4 h-4" />}
+      </button>
+    )
+  }
+
   return (
     <div className="max-w-[680px] mx-auto space-y-8">
       {/* 极简操作条 */}
       <div className="flex items-center justify-between gap-3 pb-4 border-b border-[var(--paper-border)] text-sm">
         <button
           type="button"
-          onClick={() => router.back()}
+          onClick={() => confirmDiaryLeave(() => router.back())}
           className="inline-flex items-center gap-1.5 text-[var(--paper-text-secondary)] hover:text-[var(--paper-text)] transition-colors cursor-pointer"
         >
           <ArrowLeftIcon className="w-4 h-4" />
@@ -149,14 +182,14 @@ export default function DiaryDetailPage({ params }: { params: Promise<{ id: stri
         <div className="flex items-center gap-4">
           <button
             type="button"
-            onClick={handleEdit}
+            onClick={() => confirmDiaryLeave(handleEdit)}
             className="text-[var(--paper-text-secondary)] hover:text-[var(--paper-accent)] font-medium transition-colors cursor-pointer"
           >
             编辑
           </button>
           <button
             type="button"
-            onClick={handleDelete}
+            onClick={() => confirmDiaryLeave(handleDelete)}
             className="text-[var(--paper-text-muted)] hover:text-[var(--paper-danger)] transition-colors cursor-pointer"
           >
             删除
@@ -168,7 +201,7 @@ export default function DiaryDetailPage({ params }: { params: Promise<{ id: stri
       <article className="space-y-7">
         <header className="space-y-4 pb-6 border-b border-[var(--paper-border)]">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs paper-num text-[var(--paper-text-muted)]">
-            <span>{formatDateTime(diary.createdAt)}</span>
+            <span>{formatDateTime(diary.createdAt, true, timeZone)}</span>
             <span>约 {diary.content.length} 字</span>
           </div>
 
@@ -217,31 +250,37 @@ export default function DiaryDetailPage({ params }: { params: Promise<{ id: stri
             )}
             {diary.updatedAt !== diary.createdAt && (
               <div className="text-xs paper-num text-[var(--paper-text-muted)]">
-                最后编辑于 {formatFullDateTime(diary.updatedAt)}
+                最后编辑于 {formatFullDateTime(diary.updatedAt, timeZone)}
               </div>
             )}
           </footer>
         )}
       </article>
 
+      <DiaryAnnotations key={diary.id} diaryId={diary.id} diaryDate={diary.createdAt} />
+
       {/* 底部轻导航 */}
-      <div className="flex justify-center gap-6 pt-4 text-sm">
+      <nav aria-label="日记翻页" className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3 pt-4 text-sm">
         <button
           type="button"
-          onClick={() => router.push('/diary')}
+          onClick={() => confirmDiaryLeave(() => router.push('/diary'))}
           className="text-[var(--paper-text-secondary)] hover:text-[var(--paper-accent)] transition-colors cursor-pointer"
         >
           所有日记
         </button>
-        <span className="text-[var(--paper-border-strong)]">/</span>
+        <div className="order-first basis-full flex items-center justify-center gap-3 sm:order-none sm:basis-auto sm:gap-5">
+          {dayButton('previous', diary.adjacent.previous)}
+          <RandomDiaryButton currentId={diary.id} />
+          {dayButton('next', diary.adjacent.next)}
+        </div>
         <button
           type="button"
-          onClick={() => router.push('/dashboard')}
+          onClick={() => confirmDiaryLeave(() => router.push('/dashboard'))}
           className="text-[var(--paper-text-secondary)] hover:text-[var(--paper-accent)] transition-colors cursor-pointer"
         >
           返回概览
         </button>
-      </div>
+      </nav>
     </div>
   )
 }

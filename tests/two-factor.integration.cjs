@@ -77,9 +77,27 @@ async function run() {
     assert.equal(await auth(old), null)
     const content = '测试🌙\nLiteral [a+b] <span> & text'
     const api = '/api/diaries'
+    const past = new Date()
+    past.setUTCFullYear(past.getUTCFullYear() - 4)
+    const other = await prisma.user.create({ data: {
+      email: crypto.randomUUID() + '@example.invalid', username: crypto.randomUUID(), password: user.password,
+      diaries: { create: { title: 'Other', content: 'Other', tags: '[]', createdAt: past } }
+    } })
+    const random = api + '/random'
+    assert.equal((await (await client()).get(random)).status(), 401)
+    assert.deepEqual(await (await owner.get(random)).json(), { id: null })
     const created = await owner.post(api, { data: { title: 'Sample', content, tags: ['check'] } })
     assert.equal(created.status(), 201)
     const diary = await created.json()
+    const only = await owner.get(random)
+    assert.match(only.headers()['cache-control'], /no-store/)
+    assert.deepEqual(await only.json(), { id: diary.id })
+    const anotherPage = async id => (await owner.get(random + '?exclude=' + encodeURIComponent(id))).json()
+    assert.deepEqual(await anotherPage(diary.id), { id: null })
+    const detail = api + '/' + diary.id
+    assert.equal((await owner.get(detail + '?timezone=Unknown')).status(), 400)
+    assert.deepEqual((await (await owner.get(detail + '?timezone=UTC')).json()).adjacent, { previous: null, next: null })
+    await checkAdjacentDays(prisma, owner, user.id)
     assert.equal(diary.content, content)
     const dbEntry = () => prisma.diary.findUnique({ where: { id: diary.id } })
     const raw = await dbEntry()
@@ -97,6 +115,9 @@ async function run() {
     const legacy = await prisma.diary.create({ data: {
       title: 'Legacy', content: 'old [a+b]', tags: '[]', userId: user.id
     } })
+    assert.deepEqual(await anotherPage(diary.id), { id: legacy.id })
+    assert.deepEqual(await anotherPage(legacy.id), { id: diary.id })
+    console.log('PASS random diary account isolation, empty, single, current exclusion and ID-only response')
     const list = await (await owner.get(api + '?search=%5Ba%2Bb%5D&limit=1')).json()
     assert.equal(list.pagination.total, 2)
     assert.equal(list.data.length, 1)
@@ -125,6 +146,68 @@ async function run() {
     const entries = days[raw.createdAt.toISOString().slice(0, 10)]
     assert.deepEqual(entries.find(row => row.id === diary.id), { id: diary.id, title: 'Sample' })
     console.log('PASS calendar session, input validation, encrypted title and minimal fields')
+    const memories = api + '/on-this-day?timezone=UTC'
+    assert.equal((await (await client()).get(memories)).status(), 401)
+    assert.equal((await owner.get(api + '/on-this-day?timezone=Unknown')).status(), 400)
+    assert.deepEqual(await (await owner.get(memories)).json(), [])
+    const previous = await (await owner.post(api, { data: {
+      title: 'Old entry', content: '🌙'.repeat(125) + 'private ending', createdAt: past.toISOString()
+    } })).json()
+    const memoryResponse = await owner.get(memories)
+    assert.equal(memoryResponse.status(), 200)
+    assert.match(memoryResponse.headers()['cache-control'], /no-store/)
+    assert.deepEqual(await memoryResponse.json(), [{
+      id: previous.id, date: past.toISOString().slice(0, 10), anniversaryYear: past.getUTCFullYear(),
+      title: 'Old entry', preview: '🌙'.repeat(120) + '…'
+    }])
+    const notes = api + '/' + previous.id + '/annotations'
+    assert.equal((await (await client()).get(notes)).status(), 401)
+    if (!(await prisma.$queryRaw`SELECT name FROM sqlite_master WHERE name='diary_annotations'`).length) {
+      assert.equal((await owner.get(notes)).status(), 503)
+      assert.equal((await owner.get(api + '/batch')).status(), 200)
+    }
+    const sql = fs.readFileSync(path.resolve(__dirname,
+      '../prisma/migrations/20261213000000_diary_annotations/migration.sql'), 'utf8')
+    for (const statement of sql.split(';')) if (statement.trim()) await prisma.$executeRawUnsafe(statement)
+    const foreign = await prisma.diary.findFirstOrThrow({ where: { userId: other.id } })
+    const foreignNotes = api + '/' + foreign.id + '/annotations'
+    assert.equal((await owner.get(foreignNotes)).status(), 404)
+    assert.equal((await owner.post(foreignNotes, { data: { content } })).status(), 404)
+    assert.equal((await owner.post(notes, { data: { content: '  \n' } })).status(), 400)
+    const original = await prisma.diary.findUniqueOrThrow({ where: { id: previous.id } })
+    const message = '后来的一天🌙\n我终于明白了。'
+    const first = await (await owner.post(notes, { data: { content: message, createdAt: past } })).json()
+    assert.ok(new Date(first.createdAt) > past)
+    const second = await (await owner.post(notes, { data: { content: 'another note' } })).json()
+    const encrypted = await prisma.diaryAnnotation.findUniqueOrThrow({ where: { id: first.id } })
+    assert.ok(encrypted.content.startsWith('mydiary:enc:annotation:v1:') && !encrypted.content.includes('后来'))
+    const { decryptAnnotation } = await import('../src/lib/diary-crypto.mjs')
+    assert.equal(decryptAnnotation(user.id, previous.id, first.id, encrypted.content, keys.privateKey), message)
+    assert.throws(() => decryptAnnotation(user.id, diary.id, first.id, encrypted.content))
+    assert.throws(() => decryptAnnotation(user.id, previous.id, second.id, encrypted.content))
+    assert.throws(() => decryptAnnotation(user.id, previous.id, first.id, message))
+    const updated = await (await owner.put(notes, { data: { ...first, content: 'modified' } })).json()
+    assert.equal(updated.createdAt, first.createdAt)
+    assert.notEqual(updated.updatedAt, first.updatedAt)
+    assert.equal((await owner.put(notes, { data: first })).status(), 409)
+    assert.equal((await owner.delete(notes, { data: first })).status(), 409)
+    assert.equal((await owner.delete(api + '/' + diary.id + '/annotations', { data: updated })).status(), 404)
+    const loaded = await owner.get(notes)
+    assert.match(loaded.headers()['cache-control'], /no-store/)
+    assert.deepEqual(await loaded.json(), [updated, second])
+    const all = await (await owner.get(api + '/batch')).json()
+    assert.deepEqual(all.data.find(row => row.id === previous.id).annotations, [updated, second])
+    const selected = await (await owner.post(api + '/batch', { data: { action: 'export', diaryIds: [previous.id] } })).json()
+    assert.deepEqual(selected.data[0].annotations, [updated, second])
+    assert.ok((await (await owner.get(api + '/batch?format=csv')).text()).includes('another note'))
+    assert.equal((await owner.delete(notes, { data: updated })).status(), 204)
+    assert.deepEqual(await (await owner.get(notes)).json(), [second])
+    assert.deepEqual(await prisma.diary.findUnique({ where: { id: previous.id } }), original)
+    await prisma.user.delete({ where: { id: other.id } })
+    assert.equal((await owner.delete(api + '/' + previous.id)).status(), 200)
+    assert.equal(await prisma.diaryAnnotation.count({ where: { diaryId: previous.id } }), 0)
+    console.log('PASS encrypted annotations, ownership, timestamps, stale edits, recovery, exports and cascade')
+    console.log('PASS on-this-day session, timezone, account isolation, encrypted preview and no-store')
     const counts = await (await owner.get('/api/security/diaries')).json()
     assert.deepEqual(counts, { total: 2, encrypted: 1 })
     const changed = content + ' edited'
@@ -262,6 +345,10 @@ async function run() {
         await locked.goto(baseURL + '/diary')
         await locked.getByText('解锁 MyDiary').waitFor()
         assert.equal((await restart.request.post('/api/diaries/timeline', { data: { query: '' } })).status(), 401)
+        assert.equal((await restart.request.get(memories)).status(), 401)
+        assert.equal((await restart.request.get(random)).status(), 401)
+        assert.equal((await restart.request.get(api + '/' + diary.id + '/annotations')).status(), 401)
+        assert.equal((await restart.request.post(api + '/' + diary.id + '/annotations', { data: { content } })).status(), 401)
         for (const path of ['/api/diaries', '/api/diaries/search', '/api/diaries/calendar?month=2023-12&timezone=UTC', '/api/diaries/batch', '/api/security/diaries', '/api/tags', endpoint]) {
           assert.equal((await restart.request.get(path)).status(), 401)
         }
@@ -308,6 +395,31 @@ async function run() {
     await prisma.$disconnect()
   }
 }
+async function checkAdjacentDays(prisma, owner, userId) {
+  // 洛杉矶 3 月 10 日只有 23 小时。次日 UTC 06:59 仍是当地 10 日。
+  const times = [
+    '2024-03-08T08:00Z', '2024-03-09T07:59Z', '2024-03-10T08:00Z',
+    ...Array(13).fill('2024-03-11T06:59Z'), '2024-03-12T07:00Z', '2024-03-12T07:01Z',
+  ]
+  const rows = times.map(time => ({
+    id: crypto.randomUUID(), userId, title: 'day', content: 'test', tags: '[]', createdAt: new Date(time)
+  }))
+  await prisma.diary.createMany({ data: rows })
+  const adjacent = async (i, zone) => {
+    const res = await owner.get('/api/diaries/' + rows[i].id + '?timezone=' + encodeURIComponent(zone))
+    assert.equal(res.status(), 200)
+    return (await res.json()).adjacent
+  }
+  assert.deepEqual(await adjacent(2, 'America/Los_Angeles'), {
+    previous: { id: rows[1].id, date: '2024-03-08' },
+    next: { id: rows[16].id, date: '2024-03-12' },
+  })
+  assert.deepEqual((await adjacent(2, 'UTC')).previous, { id: rows[1].id, date: '2024-03-09' })
+  assert.equal((await adjacent(2, 'UTC')).next.date, '2024-03-11')
+  await prisma.diary.deleteMany({ where: { userId, id: { in: rows.map(row => row.id) } } })
+  console.log('PASS adjacent days, skipped gaps, multiple entries per day, timezone and DST')
+}
+
 if (process.argv[2]) {
   run().then(() => process.exit(0), error => { console.error(error); process.exit(1) })
 } else {

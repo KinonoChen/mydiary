@@ -208,7 +208,7 @@ function DiaryPageContent() {
   }
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm('确定要删除这篇日记吗？此操作不可恢复。')) return
+    if (!window.confirm('确定要删除这篇日记及其全部批注吗？此操作不可恢复。')) return
 
     try {
       const response = await fetch(`/api/diaries/${id}`, { method: 'DELETE' })
