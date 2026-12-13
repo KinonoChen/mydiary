@@ -37,8 +37,13 @@ yarn-error.log*
 .env
 .env.local
 .env.*.local
-/prisma/prisma/dev_pri.db
-/prisma/prisma/dev_pri.db-*
+# Local SQLite databases and journal/WAL files
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
 /prisma/prisma/private/
 # vercel
 .vercel

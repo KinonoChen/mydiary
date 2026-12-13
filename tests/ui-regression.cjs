@@ -19,7 +19,7 @@ async function checkDatePicker(page, selector) {
   await dialog.waitFor({ state: 'hidden' })
 }
 
-// Only called by the integration harness, which uses a disposable copy of dev.db.
+// Only called by the integration harness, which migrates a fresh temporary database.
 module.exports = async function checkUI(page, prisma, userId, diaryId) {
   await checkRandomDiary(page)
   await checkMemories(page)
@@ -303,7 +303,7 @@ async function checkMemories(page) {
   await waitForYear('Memory-12')
   await current.getByRole('link', { name: '写下此刻感受' }).click()
   await page.waitForURL('**/diary/' + ids[2] + '#annotate')
-  const notes = page.getByRole('region', { name: '多年后的批注' })
+  const notes = page.getByRole('region', { name: '重读批注' })
   const input = notes.getByLabel('批注内容')
   const save = notes.getByRole('button', { name: '保存批注' })
   await input.waitFor()

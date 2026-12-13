@@ -8,10 +8,11 @@ const { TOTP, Secret } = require('otpauth')
 const { request } = require('playwright')
 
 async function run() {
-  // Keep the tracked test database byte-for-byte unchanged.
+  // Bootstrap the same empty database as a fresh clone, never a developer's database.
   const dir = process.argv[2]
   const db = path.join(dir, 'dev.db')
-  fs.copyFileSync(path.resolve(__dirname, '../prisma/prisma/dev.db'), db, fs.constants.COPYFILE_EXCL)
+  assert.equal(fs.existsSync(db), false)
+  require('../scripts/init-db.cjs').initDatabase(db)
   const password = crypto.randomUUID()
   const email = crypto.randomUUID() + '@example.invalid'
   const server = http.createServer()
@@ -51,6 +52,10 @@ async function run() {
     server.on('request', app.getRequestHandler())
     const rows = await prisma.$queryRawUnsafe('PRAGMA database_list')
     assert.equal(path.resolve(rows[0].file), db)
+    assert.equal(await prisma.user.count(), 0)
+    assert.equal(await prisma.diary.count(), 0)
+    assert.equal(await prisma.diaryAnnotation.count(), 0)
+    console.log('PASS empty database initialized from committed migrations')
     const user = await prisma.user.create({ data: {
       email, username: crypto.randomUUID(), password: require('bcryptjs').hashSync(password, 6)
     } })

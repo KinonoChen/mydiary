@@ -153,9 +153,9 @@ export default function DiaryAnnotations({ diaryId, diaryDate }: { diaryId: stri
   }
 
   return (
-    <section id="annotate" aria-label="多年后的批注" className="border-t border-[var(--paper-border)] pt-6 space-y-5 scroll-mt-24 scroll-mb-24">
+    <section id="annotate" aria-label="重读批注" className="border-t border-[var(--paper-border)] pt-6 space-y-5 scroll-mt-24 scroll-mb-24">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-lg font-bold paper-heading">多年后的批注</h2>
+        <h2 className="text-lg font-bold paper-heading">重读批注</h2>
         {notes && !disabled && (
           <button type="button" onClick={() => { setError(''); setEditing('new') }}
             className="inline-flex items-center gap-1.5 py-2 text-sm text-[var(--paper-accent)] cursor-pointer">
