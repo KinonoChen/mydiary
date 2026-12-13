@@ -135,7 +135,7 @@ export default function Header() {
             <button
               type="button"
               onClick={() => {
-                if (confirmDiaryLeave()) void signOut({ callbackUrl: '/auth/signin' })
+                confirmDiaryLeave(() => void signOut({ callbackUrl: '/auth/signin' }))
               }}
               aria-label="退出登录"
               title="退出登录"

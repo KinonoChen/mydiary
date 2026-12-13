@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import LeaveDiaryDialog from '@/components/diary/LeaveDiaryDialog'
 import { useUnsavedDiary, confirmDiaryLeave } from '@/lib/use-unsaved-diary'
 import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
@@ -33,7 +34,7 @@ export default function NewDiaryPage() {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
   const router = useRouter()
-  const markSaved = useUnsavedDiary({ title, content, tags, mood, weather, selectedDate })
+  const { markSaved, dialogProps } = useUnsavedDiary({ title, content, tags, mood, weather, selectedDate })
 
   const [tagsData, setTagsData] = useState<TagsData>({
     tags: [],
@@ -159,11 +160,12 @@ export default function NewDiaryPage() {
 
   return (
     <div className="max-w-[680px] mx-auto space-y-6">
+      <LeaveDiaryDialog {...dialogProps} />
       {/* 极简操作条 */}
       <div className="flex items-center justify-between gap-3 pb-4 border-b border-[var(--paper-border)]">
         <button
           type="button"
-          onClick={() => { if (confirmDiaryLeave()) router.back() }}
+          onClick={() => confirmDiaryLeave(() => history.length > 1 ? router.back() : router.replace('/diary'))}
           className="inline-flex items-center gap-1.5 text-sm text-[var(--paper-text-secondary)] hover:text-[var(--paper-text)] transition-colors cursor-pointer"
         >
           <ArrowLeftIcon className="w-4 h-4" />

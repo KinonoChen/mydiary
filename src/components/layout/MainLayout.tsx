@@ -1,5 +1,6 @@
 'use client'
 
+import { useDiaryHistoryGuard } from '@/lib/use-unsaved-diary'
 import { useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
@@ -20,6 +21,7 @@ interface MainLayoutProps {
 }
 
 export default function MainLayout({ children }: MainLayoutProps) {
+  useDiaryHistoryGuard()
   const pathname = usePathname()
   const isAuthPage = pathname?.startsWith('/auth/')
   const { status, data } = useSession()

@@ -171,7 +171,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
               </div>
               <button
                 type="button"
-                onClick={() => { if (confirmDiaryLeave()) void signOut({ callbackUrl: '/auth/signin' }) }}
+                onClick={() => { confirmDiaryLeave(() => void signOut({ callbackUrl: '/auth/signin' })) }}
                 aria-label="退出登录"
                 title="退出登录"
                 className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-[var(--paper-border)] bg-[var(--paper-surface)] text-[var(--paper-text-muted)] hover:text-[var(--paper-danger)] hover:border-[var(--paper-danger-border)] transition-colors cursor-pointer shrink-0"
